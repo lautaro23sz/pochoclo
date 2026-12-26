@@ -22,6 +22,10 @@
   .fondo.on { opacity: 1; }
   #f1 { background-image: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url(fondo1.webp); }
   #f2 { background-image: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url(fondo2.png); }
+  #tuto { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none;
+         background: #000; border-radius: 14px; padding: 8px 14px; text-align: center; white-space: nowrap; color: #fff;
+         font: bold clamp(13px, 3.2vw, 20px)/1.35 "Comic Sans MS", "Comic Neue", cursive;
+         text-shadow: 0 0 6px #000, 0 0 12px #000, 0 0 18px #ff00ff; box-shadow: 0 0 12px #ff00ff; }
   .comida { position: fixed; left: 0; top: 0; z-index: 3; line-height: 1; cursor: grab; touch-action: none;
             padding: 10px; will-change: transform; }
   .comida.agarrada { cursor: grabbing; filter: drop-shadow(0 0 10px #ff00ff); }
@@ -39,14 +43,15 @@
 <img id="gato" src="gato.png" alt="">
 <img class="esquina izq" alt=""><img class="esquina der" alt="">
 <canvas id="confeti"></canvas>
+<div id="tuto">comido = voluminoso<br>no comida = chiquito</div>
 <div id="barra">
   <div id="riel"><div id="relleno"></div></div>
   <div class="et"><span>chiquito</span><span id="etiqueta">voluminoso</span></div>
 </div>
 <script>
-  const COMIDAS = ["🥩", "🍗", "🥭", "🥟", "🥞", "🐢", "🏍️", "🐈", "🧫", "🔬"];
+  const COMIDAS = ["🐢", "🍗", "🥭", "🥟", "🥞", "🏍️", "🐈", "🧫", "🔬"];
   const META = 18;               // comidas para llegar a "voluminoso"
-  const RESTAN = ["🐢", "🏍️", "🐈", "🧫", "🔬"];   // estos achican al gato
+  const RESTAN = ["🏍️", "🐈", "🧫", "🔬"];   // estos achican al gato
   const gato = document.getElementById("gato");
   const relleno = document.getElementById("relleno");
   const etiqueta = document.getElementById("etiqueta");
