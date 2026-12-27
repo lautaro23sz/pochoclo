@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>encuentra el anillo</title>
+<style>
+  @font-face { font-family: "Comic Neue"; font-weight: 700; src: url(ComicNeue-Bold.woff2) format("woff2"); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh; padding: 2vh 3vw;
+         color: #ff00ff; text-align: center; user-select: none; -webkit-user-select: none;
+         font: bold 18px "Comic Sans MS", "Comic Neue", cursive; }
+  .brillo { text-shadow: 0 0 4px #000, 0 0 8px #000, 0 0 16px rgba(255, 0, 255, .85); }
+  :root { --lado: min(92vw, 600px, calc(100dvh - 250px)); }
+
+  h1 { margin: 0; font-size: clamp(22px, 6vw, 40px); text-transform: uppercase; }
+  .info { width: var(--lado); display: flex; justify-content: space-between; color: #fff; font-size: clamp(16px, 4vw, 22px); }
+  .reloj { width: var(--lado); height: 12px; border: 2px solid #ff00ff; border-radius: 20px; overflow: hidden; background: #000; box-shadow: 0 0 10px #ff00ff; }
+  #reloj { height: 100%; width: 100%; background: #ff00ff; }
+  #reloj.poco { background: #fff; }
+
+  #tablero { position: relative; width: var(--lado); height: var(--lado); overflow: hidden; touch-action: manipulation;
+             background: rgba(20, 0, 20, .9); border: 3px solid #ff00ff; border-radius: 14px; box-shadow: 0 0 18px #ff00ff; }
+  #tablero.sacudir { animation: sacudir .28s; }
+  @keyframes sacudir { 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+
+  .circulo { position: absolute; left: 0; top: 0; will-change: transform; cursor: pointer; }
+  .circulo img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; pointer-events: none;
+                 -webkit-user-drag: none; user-select: none; }
+  .circulo.objetivo img { object-fit: contain; border-radius: 0; }
+
+  #mensaje { min-height: 1.4em; color: #fff; font-size: clamp(16px, 4.2vw, 24px); }
+  .botones { display: flex; gap: 12px; justify-content: center; }
+  button, .link { padding: 8px 16px; border: 0; border-radius: 12px; cursor: pointer; text-decoration: none;
+                  background: #ff00ff; color: #000; font: inherit; font-size: clamp(15px, 3.8vw, 20px); }
+  .link { background: rgba(0, 0, 0, .75); color: #ff00ff; border: 2px solid #ff00ff; }
+
+  /* pantallas de "microjuego": intro y final */
+  #cartel { position: fixed; inset: 0; z-index: 5; display: none; flex-direction: column; align-items: center; justify-content: center;
+            gap: 2vh; background: rgba(0, 0, 0, .82); }
+  #cartel.on { display: flex; }
+  #cartel .grande { font-size: clamp(34px, 11vw, 84px); line-height: 1.05; text-transform: uppercase; animation: golpe .45s ease-out; }
+  #cartel img { width: min(40vmin, 240px); height: auto; animation: golpe .45s ease-out; }
+  #cartel .chico { color: #fff; font-size: clamp(18px, 5vw, 30px); }
+  @keyframes golpe { from { transform: scale(.2) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.15) rotate(3deg); } to { transform: scale(1) rotate(0); opacity: 1; } }
+</style>
+</head>
+<body>
+<h1 class="brillo">encuentra el anillo</h1>
+<div class="info brillo"><span>⏱️ <b id="tiempo">10</b>s</span><span>🏆 Puntos: <b id="puntos">0</b></span></div>
+<div class="reloj"><div id="reloj"></div></div>
+<div id="tablero"></div>
+<div id="mensaje" class="brillo"></div>
+<div class="botones">
+  <button id="reiniciar" type="button">Reiniciar juego</button>
+  <a class="link" href="index.html">← volver</a>
+</div>
+
+<div id="cartel"></div>
+
+<script>
+  // Imágenes (en esta misma carpeta): FOTO1.jpeg ... FOTO9.jpeg son los señuelos y anillo.png es el que hay que encontrar.
+  const FOTOS = Array.from({ length: 9 }, (_, i) => "FOTO" + (i + 1) + ".jpeg");
+  const ANILLO = "anillo.png";
+  const TIEMPO_TOTAL = 10;        // segundos
+  const CANTIDAD = 36;            // círculos en pantalla (1 anillo + el resto fotos)
+  const TAM = 0.095;              // tamaño de cada círculo, como fracción del lado del tablero
+
+  const tablero = document.getElementById("tablero"), mensaje = document.getElementById("mensaje");
+  const reloj = document.getElementById("reloj"), cartel = document.getElementById("cartel");
+  let circulos = [], puntos = 0, restante = TIEMPO_TOTAL, estado = "fin", ultimo = 0, lote = 0;
+
+  function sprite(src, esAnillo) {
+    const im = new Image(); im.alt = ""; im.draggable = false; im.src = src;
+    im.onerror = () => { im.remove(); };                      // si falta la imagen, queda el círculo de color (ver abajo)
+    return im;
+  }
+
+  function crearCirculos() {
+    circulos = []; tablero.innerHTML = "";
+    const w = tablero.clientWidth, h = tablero.clientHeight, t = Math.round(w * TAM);
+    const objetivo = Math.floor(Math.random() * CANTIDAD);
+    for (let i = 0; i < CANTIDAD; i++) {
+      const esAnillo = i === objetivo;
+      const el = document.createElement("div");
+      el.className = "circulo" + (esAnillo ? " objetivo" : "");
+      el.style.width = el.style.height = t + "px";
+      el.style.borderRadius = "50%";
+      el.style.background = esAnillo ? "#168BFF" : "#EE3030";   // respaldo si no cargan las imágenes
+      const im = sprite(esAnillo ? ANILLO : FOTOS[Math.floor(Math.random() * FOTOS.length)], esAnillo);
+      im.addEventListener("load", () => { el.style.background = "none"; if (esAnillo) el.style.borderRadius = "0"; });
+      el.appendChild(im);
+
+      const vel = 0.7 + Math.random() * 1.5, ang = Math.random() * Math.PI * 2;
+      const o = { el, x: Math.random() * (w - t), y: Math.random() * (h - t), vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel, t, esAnillo };
+      el.addEventListener("pointerdown", e => { e.preventDefault(); tocar(o); });
+      el.style.transform = `translate(${o.x}px, ${o.y}px)`;
+      if (esAnillo) tablero.prepend(el); else tablero.appendChild(el);   // el anillo va primero: queda por debajo de todas las fotos
+      circulos.push(o);
+    }
+  }
+
+  function tocar(o) {
+    if (estado !== "jugando") return;
+    if (o.esAnillo) {
+      puntos++; hud();
+      crearCirculos();
+      mensaje.textContent = "¡Correcto! Busca el siguiente anillo.";
+    } else {
+      mensaje.textContent = "¡Ese no es! Sigue buscando.";
+      tablero.classList.remove("sacudir"); void tablero.offsetWidth; tablero.classList.add("sacudir");
+    }
+  }
+
+  function hud() {
+    document.getElementById("tiempo").textContent = Math.max(0, Math.ceil(restante));
+    document.getElementById("puntos").textContent = puntos;
+    reloj.style.width = Math.max(0, restante / TIEMPO_TOTAL * 100) + "%";
+    reloj.classList.toggle("poco", restante <= 3);
+  }
+
+  function bucle(ahora) {
+    const dt = Math.min((ahora - (ultimo || ahora)) / 1000, 0.1); ultimo = ahora;      // si la pestaña se pausa, no se come el tiempo
+    if (estado === "jugando") {
+      const k = dt * 60, w = tablero.clientWidth, h = tablero.clientHeight;
+      for (const o of circulos) {
+        o.x += o.vx * k; o.y += o.vy * k;
+        if (o.x <= 0 || o.x >= w - o.t) o.vx *= -1;
+        if (o.y <= 0 || o.y >= h - o.t) o.vy *= -1;
+        o.x = Math.max(0, Math.min(o.x, w - o.t)); o.y = Math.max(0, Math.min(o.y, h - o.t));
+        o.el.style.transform = `translate(${o.x}px, ${o.y}px)`;
+      }
+      restante -= dt; hud();
+      if (restante <= 0) terminar();
+    }
+    requestAnimationFrame(bucle);
+  }
+
+  function mostrarCartel(html) { cartel.innerHTML = html; cartel.classList.add("on"); }
+
+  function iniciar() {
+    const miLote = ++lote;
+    puntos = 0; restante = TIEMPO_TOTAL; estado = "intro"; hud();
+    cartel.onclick = null;
+    crearCirculos();
+    mensaje.textContent = "";
+    // intro estilo microjuego: muestra qué hay que encontrar y arranca
+    mostrarCartel('<div class="grande brillo">¡Encuentra el anillo!</div><img src="' + ANILLO + '" alt="" onerror="this.remove()">');
+    setTimeout(() => {
+      if (miLote !== lote) return;                               // si reiniciaron mientras tanto
+      cartel.classList.remove("on"); estado = "jugando"; ultimo = 0;
+      mensaje.textContent = "¡Encuentra el anillo!";
+    }, 1400);
+  }
+
+  function terminar() {
+    estado = "fin"; restante = 0; hud();
+    mostrarCartel('<div class="grande brillo">¡Tiempo!</div><div class="chico brillo">Puntuación: ' + puntos + '</div>' +
+                  '<div class="botones"><button id="otra" type="button">Jugar otra vez</button><a class="link" href="index.html">← volver</a></div>');
+    document.getElementById("otra").addEventListener("click", iniciar);
+    mensaje.textContent = "¡Tiempo terminado! Puntuación: " + puntos;
+  }
+
+  document.getElementById("reiniciar").addEventListener("click", iniciar);
+  addEventListener("resize", () => { if (estado === "jugando") crearCirculos(); });
+  requestAnimationFrame(bucle);
+  iniciar();
+</script>
+</body>
+</html>

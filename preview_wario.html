@@ -1,0 +1,250 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Encuentra el círculo azul</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: #171717;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    padding: 25px 10px;
+}
+
+h1 {
+    margin-bottom: 10px;
+}
+
+.info {
+    display: flex;
+    justify-content: center;
+    gap: 35px;
+    margin: 20px;
+    font-size: 18px;
+}
+
+#tablero {
+    width: min(90vw, 600px);
+    height: min(90vw, 600px);
+    max-height: 600px;
+    background: #292929;
+    border: 3px solid #555;
+    border-radius: 12px;
+    margin: auto;
+    position: relative;
+    overflow: hidden;
+}
+
+.circulo {
+    position: absolute;
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+#mensaje {
+    margin: 20px;
+    min-height: 25px;
+    font-size: 20px;
+}
+
+button {
+    background: #2879e8;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 13px 25px;
+    font-size: 16px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🔵 Encuentra el círculo azul</h1>
+<p>¡Encuentra el único círculo azul entre los rojos!</p>
+
+<div class="info">
+    <span>⏱️ <b id="tiempo">10</b>s</span>
+    <span>🏆 Puntos: <b id="puntos">0</b></span>
+</div>
+
+<div id="tablero"></div>
+
+<div id="mensaje">¡Encuentra el azul!</div>
+
+<button onclick="iniciarJuego()">Reiniciar juego</button>
+
+<script>
+
+const tablero = document.getElementById("tablero");
+
+let circulos = [];
+let puntos = 0;
+let tiempo = 10;
+let jugando = false;
+let temporizador;
+let animacion;
+
+function iniciarJuego() {
+    clearInterval(temporizador);
+    cancelAnimationFrame(animacion);
+
+    circulos = [];
+    tablero.innerHTML = "";
+
+    puntos = 0;
+    tiempo = 10;
+    jugando = true;
+
+    actualizarInfo();
+
+    crearCirculos();
+
+    document.getElementById("mensaje").textContent =
+        "¡Encuentra el círculo azul!";
+
+    temporizador = setInterval(() => {
+        tiempo--;
+        actualizarInfo();
+
+        if (tiempo <= 0) {
+            terminarJuego();
+        }
+    }, 1000);
+
+    moverCirculos();
+}
+
+function crearCirculos() {
+    const cantidad = 45;
+    const tamaño = 18;
+
+    const azul = Math.floor(Math.random() * cantidad);
+
+    for (let i = 0; i < cantidad; i++) {
+        const elemento = document.createElement("div");
+
+        elemento.className = "circulo";
+
+        const esAzul = i === azul;
+
+        elemento.style.width = tamaño + "px";
+        elemento.style.height = tamaño + "px";
+
+        elemento.style.background = esAzul
+            ? "#168BFF"
+            : "#EE3030";
+
+        const x = Math.random() * (tablero.clientWidth - tamaño);
+        const y = Math.random() * (tablero.clientHeight - tamaño);
+
+        const velocidad = 0.7 + Math.random() * 1.5;
+        const angulo = Math.random() * Math.PI * 2;
+
+        const objeto = {
+            elemento,
+            x,
+            y,
+            vx: Math.cos(angulo) * velocidad,
+            vy: Math.sin(angulo) * velocidad,
+            tamaño,
+            esAzul
+        };
+
+        elemento.style.left = x + "px";
+        elemento.style.top = y + "px";
+
+        elemento.addEventListener("click", () => {
+            if (!jugando) return;
+
+            if (esAzul) {
+                puntos++;
+                actualizarInfo();
+                iniciarRonda();
+            } else {
+                document.getElementById("mensaje").textContent =
+                    "¡Ese es rojo! Sigue buscando.";
+            }
+        });
+
+        tablero.appendChild(elemento);
+        circulos.push(objeto);
+    }
+}
+
+function moverCirculos() {
+    if (!jugando) return;
+
+    const ancho = tablero.clientWidth;
+    const alto = tablero.clientHeight;
+
+    circulos.forEach(objeto => {
+        objeto.x += objeto.vx;
+        objeto.y += objeto.vy;
+
+        if (objeto.x <= 0 ||
+            objeto.x >= ancho - objeto.tamaño) {
+            objeto.vx *= -1;
+        }
+
+        if (objeto.y <= 0 ||
+            objeto.y >= alto - objeto.tamaño) {
+            objeto.vy *= -1;
+        }
+
+        objeto.x = Math.max(
+            0, Math.min(objeto.x, ancho - objeto.tamaño)
+        );
+
+        objeto.y = Math.max(
+            0, Math.min(objeto.y, alto - objeto.tamaño)
+        );
+
+        objeto.elemento.style.left = objeto.x + "px";
+        objeto.elemento.style.top = objeto.y + "px";
+    });
+
+    animacion = requestAnimationFrame(moverCirculos);
+}
+
+function iniciarRonda() {
+    circulos = [];
+    tablero.innerHTML = "";
+
+    crearCirculos();
+
+    document.getElementById("mensaje").textContent =
+        "¡Correcto! Busca el siguiente azul.";
+}
+
+function actualizarInfo() {
+    document.getElementById("tiempo").textContent = tiempo;
+    document.getElementById("puntos").textContent = puntos;
+}
+
+function terminarJuego() {
+    jugando = false;
+
+    clearInterval(temporizador);
+    cancelAnimationFrame(animacion);
+
+    document.getElementById("mensaje").textContent =
+        "¡Tiempo terminado! Puntuación: " + puntos;
+}
+
+iniciarJuego();
+
+</script>
+
+</body>
+</html>
