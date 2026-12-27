@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choque espacial</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; display: grid; place-items: center;
+    background: #101522; color: #eef3ff; font-family: system-ui, sans-serif;
+  }
+  main { width: min(92vw, 680px); }
+  h1 { margin: 0 0 8px; font-size: 22px; }
+  p { margin: 0 0 14px; color: #aebbd2; font-size: 14px; }
+  .hud { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
+  .bar { height: 9px; width: 170px; background: #343d50; border-radius: 20px; overflow: hidden; margin-top: 5px; }
+  #life { height: 100%; width: 100%; background: #ff647c; transition: width .15s; }
+  #arena {
+    display: block; width: 100%; aspect-ratio: 1 / 1;
+    background: radial-gradient(circle at center, #1c2940, #111827 72%);
+    border: 3px solid #dce7ff; border-radius: 8px; touch-action: none;
+    cursor: crosshair;
+  }
+  button { margin-top: 12px; padding: 9px 14px; border: 0; border-radius: 7px; background: #536dfe; color: white; font-weight: 650; cursor: pointer; }
+  #message { min-height: 22px; margin-top: 8px; color: #ffd477; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Choque espacial</h1>
+  <p>Mantén pulsado dentro del campo para atraer el punto azul hacia el cursor. Choca contra el rojo para quitarle vida.</p>
+  <div class="hud">
+    <div>Enemigo
+      <div class="bar"><div id="life"></div></div>
+    </div>
+    <div id="status">Vida: 100%</div>
+  </div>
+  <canvas id="arena" width="600" height="600"></canvas>
+  <button id="restart">Reiniciar partida</button>
+  <div id="message"></div>
+</main>
+<script>
+(() => {
+  const canvas = document.getElementById('arena');
+  const ctx = canvas.getContext('2d');
+  const lifeBar = document.getElementById('life');
+  const status = document.getElementById('status');
+  const message = document.getElementById('message');
+
+  const W = canvas.width, H = canvas.height, R = 13;
+  let player, enemy, enemyLife, pointer, pulling, lastHit, ended, animation;
+
+  function makePoint(x, y, vx, vy, color) {
+    return { x, y, vx, vy, color, r: R };
+  }
+  function reset() {
+    player = makePoint(155, 300, 1.2, -0.8, '#54c8ff');
+    enemy = makePoint(445, 300, -1, 0.7, '#ff647c');
+    enemyLife = 100; pointer = { x: 300, y: 300 };
+    pulling = false; lastHit = 0; ended = false;
+    message.textContent = '';
+    updateHud();
+  }
+  function updateHud() {
+    lifeBar.style.width = Math.max(0, enemyLife) + '%';
+    status.textContent = 'Vida: ' + Math.max(0, Math.ceil(enemyLife)) + '%';
+  }
+  function move(p) {
+    p.x += p.vx; p.y += p.vy;
+    if (p.x < p.r || p.x > W - p.r) { p.vx *= -1; p.x = Math.max(p.r, Math.min(W-p.r, p.x)); }
+    if (p.y < p.r || p.y > H - p.r) { p.vy *= -1; p.y = Math.max(p.r, Math.min(H-p.r, p.y)); }
+    // Un poco de límite de velocidad para mantener el juego controlable.
+    const speed = Math.hypot(p.vx, p.vy), max = 7;
+    if (speed > max) { p.vx = p.vx / speed * max; p.vy = p.vy / speed * max; }
+  }
+  function drawPoint(p) {
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 18;
+    ctx.fill(); ctx.shadowBlur = 0;
+  }
+  function frame(now) {
+    ctx.clearRect(0, 0, W, H);
+    // Estrellas decorativas
+    ctx.fillStyle = 'rgba(210,225,255,.35)';
+    for (let i=0; i<34; i++) {
+      const x = (i * 97 + 31) % W, y = (i * 173 + 47) % H;
+      ctx.fillRect(x, y, 2, 2);
+    }
+
+    if (!ended) {
+      if (pulling) {
+        const dx = pointer.x - player.x, dy = pointer.y - player.y;
+        const d = Math.hypot(dx, dy) || 1;
+        player.vx += dx / d * 0.22;
+        player.vy += dy / d * 0.22;
+      }
+
+      // El rival deriva por el campo y cambia suavemente de dirección.
+      enemy.vx += Math.sin(now / 850) * 0.025;
+      enemy.vy += Math.cos(now / 1050) * 0.025;
+      move(player); move(enemy);
+
+      const distance = Math.hypot(player.x-enemy.x, player.y-enemy.y);
+      if (distance < player.r + enemy.r && now - lastHit > 650) {
+        enemyLife -= 20; lastHit = now; updateHud();
+        // El choque separa los puntos y transmite impulso.
+        const nx = (enemy.x-player.x) / (distance || 1);
+        const ny = (enemy.y-player.y) / (distance || 1);
+        player.vx -= nx * 2.5; player.vy -= ny * 2.5;
+        enemy.vx += nx * 2.5; enemy.vy += ny * 2.5;
+        if (enemyLife <= 0) {
+          enemyLife = 0; updateHud(); ended = true;
+          message.textContent = '¡Ganaste! El enemigo se quedó sin vida.';
+        }
+      }
+    }
+
+    // Línea de ayuda mientras atraes al jugador.
+    if (pulling && !ended) {
+      ctx.beginPath(); ctx.moveTo(player.x, player.y); ctx.lineTo(pointer.x, pointer.y);
+      ctx.strokeStyle = 'rgba(84,200,255,.35)'; ctx.setLineDash([5,7]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    drawPoint(player); drawPoint(enemy);
+    animation = requestAnimationFrame(frame);
+  }
+  function setPointer(e) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.x = (e.clientX - rect.left) * W / rect.width;
+    pointer.y = (e.clientY - rect.top) * H / rect.height;
+  }
+  canvas.addEventListener('pointerdown', e => { setPointer(e); pulling = true; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', setPointer);
+  canvas.addEventListener('pointerup', () => pulling = false);
+  canvas.addEventListener('pointercancel', () => pulling = false);
+  document.getElementById('restart').addEventListener('click', reset);
+
+  reset();
+  animation = requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

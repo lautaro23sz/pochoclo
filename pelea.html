@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pelea de voluminosos</title>
+<style>
+  @font-face { font-family: "Comic Neue"; font-weight: 700; src: url(ComicNeue-Bold.woff2) format("woff2"); }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { position: relative; display: flex; flex-direction: column; align-items: center; box-sizing: border-box;
+         padding: 4vh 4vw 3vh; color: #ff00ff; user-select: none; -webkit-user-select: none;
+         font: bold 20px "Comic Sans MS", "Comic Neue", cursive; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: 0;
+                 background: linear-gradient(rgba(0, 0, 0, .55), rgba(0, 0, 0, .55)), url(fondo1.webp) center / cover no-repeat; }
+  body > * { position: relative; z-index: 1; }
+  .brillo { text-shadow: 0 0 4px #000, 0 0 8px #000, 0 0 16px rgba(255, 0, 255, .85); }
+
+  h1 { margin: 0; text-align: center; line-height: 1.05; text-transform: uppercase;
+       font-size: clamp(32px, 9.5vw, 78px); letter-spacing: .02em; }
+  .sub { margin: 1.2vh 0 0; font-size: clamp(15px, 3.8vw, 24px); color: #fff; text-align: center; }
+
+  .elegir { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center;
+            gap: clamp(8px, 3vw, 36px); }
+  .vs { font-size: clamp(26px, 7vw, 56px); color: #fff; flex: none; }
+
+  .peleador { flex: 0 1 clamp(130px, 38vw, 300px); display: flex; flex-direction: column; align-items: center; gap: 1.2vh;
+              padding: clamp(10px, 2.5vh, 22px) clamp(8px, 2vw, 18px); box-sizing: border-box; cursor: pointer;
+              background: rgba(0, 0, 0, .72); color: #ff00ff; font: inherit;
+              border: 3px solid #ff00ff; border-radius: 22px; box-shadow: 0 0 10px #ff00ff;
+              transition: transform .18s, box-shadow .18s, background .18s; }
+  .peleador:hover, .peleador:focus-visible { transform: translateY(-6px) scale(1.04); outline: none;
+              box-shadow: 0 0 24px #ff00ff, inset 0 0 14px rgba(255, 0, 255, .4); }
+  .peleador[aria-pressed="true"] { transform: scale(1.08); background: rgba(70, 0, 70, .85);
+              box-shadow: 0 0 34px #ff00ff, 0 0 60px rgba(255, 0, 255, .6), inset 0 0 18px rgba(255, 0, 255, .55); }
+  .arte { height: clamp(90px, 30vmin, 230px); display: flex; align-items: center; justify-content: center; }
+  .arte img { max-height: 100%; max-width: 100%; width: auto; height: auto; }
+  .arte .emoji { font-size: clamp(70px, 24vmin, 180px); line-height: 1; }
+  .nombre { font-size: clamp(22px, 6.2vw, 42px); }
+  .elegido { height: 1.2em; font-size: clamp(13px, 3.4vw, 20px); color: #fff; visibility: hidden; }
+  .peleador[aria-pressed="true"] .elegido { visibility: visible; }
+
+  .volver { position: fixed; left: 14px; bottom: 12px; z-index: 2; color: #ff00ff; text-decoration: none;
+            font-size: clamp(16px, 4vw, 22px); padding: 6px 12px; border-radius: 12px; background: rgba(0, 0, 0, .72); }
+  .volver:hover, .volver:focus-visible { background: rgba(255, 0, 255, .3); outline: none; }
+
+  @media (max-height: 460px) and (orientation: landscape) {
+    body { padding: 2vh 4vw 1vh; } .sub { display: none; }
+    h1 { font-size: clamp(22px, 10vh, 44px); }
+    .peleador { padding: 6px 10px; gap: 0; border-radius: 16px; }
+    .arte { height: clamp(50px, 30vh, 130px); } .arte .emoji { font-size: clamp(44px, 24vh, 100px); }
+    .nombre { font-size: clamp(18px, 7vh, 30px); } .elegido { height: 1em; font-size: 12px; }
+    .volver { left: 8px; bottom: 6px; padding: 3px 8px; font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 class="brillo">pelea de voluminosos</h1>
+  <p class="sub brillo">elige a tu peleador</p>
+</header>
+
+<main class="elegir" id="elegir"></main>
+
+<a class="volver brillo" href="index.html">← volver</a>
+
+<script>
+  // Imagen de cada peleador (en esta misma carpeta). Si alguna no se encuentra, se muestra el emoji.
+  const PELEADORES = [
+    { id: "mango",    nombre: "Mango",    img: "gato.png",    emoji: "🥭" },
+    { id: "chiquito", nombre: "Chiquito", img: "gato2(d).png", emoji: "🐈" },
+  ];
+
+  const cont = document.getElementById("elegir");
+  const botones = [];
+
+  PELEADORES.forEach((p, i) => {
+    if (i === 1) { const vs = document.createElement("div"); vs.className = "vs brillo"; vs.textContent = "VS"; cont.appendChild(vs); }
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "peleador"; b.setAttribute("aria-pressed", "false"); b.dataset.id = p.id;
+    b.innerHTML = '<div class="arte"></div><div class="nombre brillo"></div><div class="elegido brillo">¡elegido!</div>';
+    b.querySelector(".nombre").textContent = p.nombre;
+
+    const arte = b.querySelector(".arte");
+    const poner_emoji = () => { arte.innerHTML = ""; const e = document.createElement("span"); e.className = "emoji"; e.textContent = p.emoji; arte.appendChild(e); };
+    const im = new Image(); im.alt = p.nombre;
+    im.onload = () => { arte.innerHTML = ""; arte.appendChild(im); };
+    im.onerror = poner_emoji;
+    poner_emoji();                      // se ve el emoji hasta que (si existe) llegue la imagen
+    im.src = p.img;
+
+    b.addEventListener("click", () => elegir(p.id));
+    cont.appendChild(b); botones.push(b);
+  });
+
+  let elegido = null;
+  function elegir(id) {
+    elegido = id;
+    botones.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
+    try { sessionStorage.setItem("peleador", id); } catch (e) {}      // lo leerá la pantalla de pelea
+  }
+
+  // teclado: flechas para pasar de uno a otro, Enter/Espacio para elegir
+  addEventListener("keydown", e => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const i = botones.findIndex(b => b.dataset.id === elegido);
+    const sig = e.key === "ArrowRight" ? (i + 1) % botones.length : (i <= 0 ? botones.length - 1 : i - 1);
+    elegir(botones[sig].dataset.id); botones[sig].focus();
+  });
+</script>
+</body>
+</html>

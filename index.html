@@ -3,175 +3,160 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>🐈</title>
+<title>❤</title>
 <style>
   @font-face { font-family: "Comic Neue"; font-weight: 700; src: url(ComicNeue-Bold.woff2) format("woff2"); }
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
-  body { display: flex; align-items: center; justify-content: center; }
-  #gato { height: auto; position: relative; z-index: 1; transition: width .45s cubic-bezier(.3,1.6,.5,1); }
-  #gato.rebote { animation: rebote .3s; }
-  @keyframes rebote { 50% { transform: scale(1.12); } }
-  #confeti { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 4; pointer-events: none; }
-  .esquina { position: fixed; top: 12px; z-index: 2; width: min(11vmin, 65px); height: auto; display: none;
-            pointer-events: none; animation: girar 2.4s linear infinite; }
-  .esquina.izq { left: 12px; } .esquina.der { right: 12px; animation-direction: reverse; }
-  .esquina.on { display: block; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { display: flex; flex-direction: column; align-items: center; padding: 4vh 3vw 0; box-sizing: border-box;
+         font: bold 20px "Comic Sans MS", "Comic Neue", cursive; color: #ff00ff; }
+  .brillo { text-shadow: 0 0 4px #000, 0 0 8px #000, 0 0 16px rgba(255, 0, 255, .85); }
+
+  header { display: flex; align-items: center; justify-content: center; gap: clamp(14px, 6vw, 56px); position: relative; z-index: 1; }
+  h1 { margin: 0; font-size: clamp(30px, 8.5vw, 64px); line-height: 1.1; white-space: nowrap; }
+  .vuelta { width: clamp(44px, 13vw, 96px); height: auto; flex: none; animation: girar 2.4s linear infinite; }
+  .vuelta.inv { animation-direction: reverse; }
   @keyframes girar { to { transform: rotate(360deg); } }
-  .fondo { position: fixed; inset: 0; z-index: 0; opacity: 0; transition: opacity .8s; pointer-events: none;
-          background-size: cover; background-position: center; }
-  .fondo.on { opacity: 1; }
-  #f1 { background-image: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url(fondo1.webp); }
-  #f2 { background-image: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url(fondo2.png); }
-  #tuto { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 2; pointer-events: none;
-         background: #000; border-radius: 14px; padding: 8px 14px; text-align: center; white-space: nowrap; color: #fff;
-         font: bold clamp(13px, 3.2vw, 20px)/1.35 "Comic Sans MS", "Comic Neue", cursive;
-         text-shadow: 0 0 6px #000, 0 0 12px #000, 0 0 18px #ff00ff; box-shadow: 0 0 12px #ff00ff; }
-  .comida { position: fixed; left: 0; top: 0; z-index: 3; line-height: 1; cursor: grab; touch-action: none;
-            padding: 10px; will-change: transform; }
-  .comida.agarrada { cursor: grabbing; filter: drop-shadow(0 0 10px #ff00ff); }
-  #barra { position: fixed; left: 6vw; right: 6vw; bottom: 3vh; padding: 14px 18px 10px; background: #000; border-radius: 18px; box-sizing: border-box; z-index: 2; color: #fff; pointer-events: none;
-           font: bold clamp(14px, 3.5vw, 22px) "Comic Sans MS", "Comic Neue", cursive;
-           text-shadow: 0 0 6px #000, 0 0 12px #000, 0 0 18px #ff00ff; }
-  #riel { height: 14px; border: 2px solid #ff00ff; border-radius: 99px; margin-bottom: 8px; overflow: hidden;
-          box-shadow: 0 0 12px #ff00ff; }
-  #relleno { height: 100%; width: 3%; background: #ff00ff; border-radius: 99px; transition: width .45s ease-out; }
-  .et { display: flex; justify-content: space-between; }
+
+  nav { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: clamp(18px, 5vh, 32px); position: relative; z-index: 1; padding-bottom: 8vh; }
+  .item { display: flex; align-items: center; justify-content: center; gap: clamp(8px, 3vw, 24px); }
+  .item .vuelta { width: clamp(34px, 9vw, 58px); visibility: hidden; }          /* ocupan lugar aunque no se vean */
+  .item:hover .vuelta, .item:focus-within .vuelta { visibility: visible; }
+  a { color: #ff00ff; text-decoration: none; font-size: clamp(24px, 7vw, 38px); padding: 4px 14px; border-radius: 12px; }
+  a:hover, a:focus-visible { background: rgba(255, 0, 255, .22); outline: none; }
+
+  #transicion { position: fixed; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center;
+                background: #000; opacity: 0; overflow: hidden; }
+  #transicion img { display: block; width: min(80vmin, 560px); height: auto; transform: scale(.04); }
+  .lluvia { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+  .lluvia img { position: absolute; top: 0; width: clamp(72px, 17vmin, 160px); height: auto; border-radius: 12px;
+                transform: translateY(-130%); animation: caer linear infinite; will-change: transform; }
+  @keyframes caer { from { transform: translateY(-130%) rotate(var(--giro)); }
+                    to   { transform: translateY(105vh) rotate(calc(var(--giro) * -1)); } }
 </style>
 </head>
 <body>
-<div class="fondo" id="f1"></div><div class="fondo" id="f2"></div>
-<img id="gato" src="gato.png" alt="">
-<img class="esquina izq" alt=""><img class="esquina der" alt="">
-<canvas id="confeti"></canvas>
-<div id="tuto">comido = voluminoso<br>no comida = chiquito</div>
-<div id="barra">
-  <div id="riel"><div id="relleno"></div></div>
-  <div class="et"><span>chiquito</span><span id="etiqueta">voluminoso</span></div>
-</div>
+<div class="lluvia" id="lluvia"></div>
+<div id="transicion"><div id="espejo"><img id="logo" alt=""></div></div>
+
+<header>
+  <img class="vuelta" src="gato.png" alt="">
+  <h1 class="brillo">hola miamor</h1>
+  <img class="vuelta inv" src="gato.png" alt="">
+</header>
+
+<nav>
+  <div class="item">
+    <img class="vuelta" src="gato.png" alt="">
+    <a class="brillo" href="gato.html">gato voluminoso</a>
+    <img class="vuelta inv" src="gato.png" alt="">
+  </div>
+  <div class="item">
+    <img class="vuelta" src="gato.png" alt="">
+    <a class="brillo" href="pelea.html">pelea de voluminosos</a>
+    <img class="vuelta inv" src="gato.png" alt="">
+  </div>
+</nav>
+
 <script>
-  const COMIDAS = ["🐢", "🍗", "🥭", "🥟", "🥞", "🏍️", "🐈", "🧫", "🔬"];
-  const META = 18;               // comidas para llegar a "voluminoso"
-  const RESTAN = ["🏍️", "🐈", "🧫", "🔬"];   // estos achican al gato
-  const gato = document.getElementById("gato");
-  const relleno = document.getElementById("relleno");
-  const etiqueta = document.getElementById("etiqueta");
-  const esquinas = document.querySelectorAll(".esquina");
-  esquinas.forEach(e => e.src = gato.src);
-  const f1 = document.getElementById("f1"), f2 = document.getElementById("f2");
-  let comidas = 0, completa = false;
-  const items = [];
-
-  function actualizar() {
-    const p = Math.min(comidas / META, 1);
-    const v = Math.min(innerWidth, innerHeight);
-    const chico = Math.min(v * 0.10, 80), grande = Math.min(v * 0.60, 480);
-    gato.style.width = (chico + (grande - chico) * p) + "px";
-    relleno.style.width = (3 + 97 * p) + "%";
-    if (p >= 1 && !completa) confeti();
-    completa = p >= 1;
-    etiqueta.textContent = completa ? "fortachón" : "voluminoso";
-    for (const e of esquinas) e.classList.toggle("on", completa);
+  // lluvia con FOTO1.jpeg ... FOTO9.jpeg (en la misma carpeta que este archivo)
+  const TOTAL_FOTOS = 9, GOTAS = 14, COLUMNAS = 7;
+  const lluvia = document.getElementById("lluvia");
+  for (let i = 0; i < GOTAS; i++) {
+    const img = document.createElement("img");
+    img.src = "FOTO" + (i % TOTAL_FOTOS + 1) + ".jpeg";
+    img.alt = "";
+    img.addEventListener("error", () => img.remove());      // si falta una foto, no deja el ícono roto
+    const dur = 9 + Math.random() * 5;
+    const col = (i * 3) % COLUMNAS;                           // reparte las fotos a lo ancho
+    img.style.left = `calc(${col / (COLUMNAS - 1)} * (100% - var(--w, 120px)))`;
+    img.style.animationDuration = dur + "s";
+    img.style.animationDelay = (-Math.random() * dur) + "s";  // ya vienen cayendo al abrir la página
+    img.style.setProperty("--giro", (Math.random() * 30 - 15) + "deg");
+    lluvia.appendChild(img);
   }
-  addEventListener("resize", actualizar);
-  actualizar();
 
-  // bolsa mezclada: cada emoji sale una vez por ronda, así todos tienen la misma frecuencia
-  let bolsa = [];
-  function siguiente() {
-    if (!bolsa.length) {
-      bolsa = [...COMIDAS];
-      for (let i = bolsa.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [bolsa[i], bolsa[j]] = [bolsa[j], bolsa[i]];
-      }
+  // ---- transición al entrar a otra página: el gato nace chico, crece, y se achica otra vez (con batman.mp3) ----
+  const IMG_D = "gato2(d).png", IMG_I = "gato2(i).png", SONIDO = "batman.mp3", RESPALDO = "gato.png";
+  const DURACION_BASE = 1700;            // ms si no hay mp3 (o no se puede leer su duración)
+  const DURACION_MIN = 1200, DURACION_MAX = 8000;   // si hay mp3, la animación dura lo que dure el audio, entre estos límites
+  const CAMBIO = 150;                    // ms entre una imagen y la otra
+  const capa = document.getElementById("transicion"), espejo = document.getElementById("espejo"), logo = document.getElementById("logo");
+  const dormir = ms => new Promise(r => setTimeout(r, ms));
+
+  // precarga: anota cuáles imágenes existen de verdad
+  const hay = { d: false, i: false, respaldo: false };
+  function precargar(src, clave) {
+    const im = new Image();
+    im.onload = () => { hay[clave] = true; };
+    im.onerror = () => console.warn("No se encontró " + src);
+    im.src = src;
+  }
+  precargar(IMG_D, "d"); precargar(IMG_I, "i"); precargar(RESPALDO, "respaldo");
+
+  const audio = new Audio(SONIDO);
+  audio.preload = "auto";
+  audio.addEventListener("error", () => console.warn("No se pudo cargar " + SONIDO));
+
+  // qué se muestra en cada "lado"; si falta una imagen usa la otra espejada, y si faltan las dos, el gato de respaldo
+  function lados() {
+    if (hay.d && hay.i) return [{ src: IMG_D, flip: false }, { src: IMG_I, flip: false }];
+    if (hay.d)          return [{ src: IMG_D, flip: false }, { src: IMG_D, flip: true }];
+    if (hay.i)          return [{ src: IMG_I, flip: true },  { src: IMG_I, flip: false }];
+    return [{ src: RESPALDO, flip: false }, { src: RESPALDO, flip: true }];
+  }
+  function mostrar(l) { logo.src = l.src; espejo.style.transform = l.flip ? "scaleX(-1)" : "none"; }
+
+  let animando = false;
+  async function entrar(destino) {
+    animando = true;
+
+    // el sonido se inicia dentro del toque (si no, el navegador lo bloquea)
+    let suena = false;
+    try { suena = await Promise.race([audio.play().then(() => true), dormir(800).then(() => false)]); }
+    catch (err) { console.warn("batman.mp3 no se pudo reproducir", err); }
+
+    let dur = DURACION_BASE;
+    if (suena) {
+      if (!isFinite(audio.duration)) await Promise.race([new Promise(r => audio.addEventListener("loadedmetadata", r, { once: true })), dormir(500)]);
+      if (isFinite(audio.duration) && audio.duration > 0) dur = Math.min(DURACION_MAX, Math.max(DURACION_MIN, audio.duration * 1000));
     }
-    return bolsa.pop();
+
+    const par = lados();
+    let n = 0;
+    mostrar(par[0]);
+    capa.style.display = "flex";
+    capa.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 250, fill: "forwards" });
+    logo.animate(
+      [{ transform: "scale(.04)" }, { transform: "scale(1)", offset: .5 }, { transform: "scale(.04)" }],
+      { duration: dur, easing: "ease-in-out", fill: "forwards" });
+    const t = setInterval(() => { n = 1 - n; mostrar(par[n]); }, CAMBIO);
+
+    // si el audio es más largo que la animación, lo bajamos suave al final en vez de cortarlo
+    if (suena) setTimeout(() => {
+      const f = setInterval(() => { audio.volume = Math.max(0, audio.volume - 0.1); if (audio.volume <= 0) clearInterval(f); }, 40);
+    }, Math.max(0, dur - 450));
+
+    await dormir(dur);
+    clearInterval(t);
+    location.href = destino;
   }
 
-  function soltar() {
-    if (items.length >= 9) return;
-    const el = document.createElement("div");
-    el.className = "comida";
-    el.textContent = siguiente();
-    const tam = 40 + Math.random() * 14;
-    el.style.fontSize = tam + "px";
-    document.body.appendChild(el);
-    const it = { el, x: 40 + Math.random() * (innerWidth - 80), y: -40, vy: 90 + Math.random() * 60,
-                 rot: 0, vr: (Math.random() - .5) * 40, drag: false };
-    el.addEventListener("pointerdown", e => {
-      it.drag = true; it.rot = 0; el.classList.add("agarrada"); el.setPointerCapture(e.pointerId);
-      it.x = e.clientX; it.y = e.clientY; e.preventDefault();
+  document.querySelectorAll(".item a").forEach(a => {
+    a.addEventListener("click", e => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;   // deja abrir en pestaña nueva
+      e.preventDefault();
+      if (!animando) entrar(a.href);
     });
-    el.addEventListener("pointermove", e => { if (it.drag) { it.x = e.clientX; it.y = e.clientY; } });
-    const soltarItem = e => {
-      if (!it.drag) return;
-      it.drag = false; el.classList.remove("agarrada");
-      const r = gato.getBoundingClientRect(), m = 20;
-      if (it.x > r.left - m && it.x < r.right + m && it.y > r.top - m && it.y < r.bottom + m) comer(it);
-    };
-    el.addEventListener("pointerup", soltarItem);
-    el.addEventListener("pointercancel", soltarItem);
-    items.push(it);
-  }
+  });
 
-  function comer(it) {
-    it.el.remove(); items.splice(items.indexOf(it), 1);
-    const resta = RESTAN.includes(it.el.textContent);
-    comidas = Math.max(0, comidas + (resta ? -1 : 1)); actualizar();
-    f1.classList.toggle("on", !resta); f2.classList.toggle("on", resta);   // agranda -> 1ª imagen (cartel), achica -> 2ª (estación)
-    gato.classList.remove("rebote"); void gato.offsetWidth; gato.classList.add("rebote");
-  }
-
-  // ---- confeti ----
-  const cv = document.getElementById("confeti"), cx = cv.getContext("2d");
-  const piezas = [];
-  const COLORES = ["#ff00ff", "#ffffff", "#ffd400", "#00e5ff", "#7CFF4F", "#ff5a5a"];
-  function ajustarCanvas() {
-    const d = devicePixelRatio || 1;
-    cv.width = innerWidth * d; cv.height = innerHeight * d;
-    cx.setTransform(d, 0, 0, d, 0, 0);
-  }
-  addEventListener("resize", ajustarCanvas); ajustarCanvas();
-  function confeti() {
-    for (let i = 0; i < 160; i++) {
-      const izq = i % 2 === 0;
-      const ang = (izq ? -60 : -120) * Math.PI / 180 + (Math.random() - .5) * 0.9;
-      const vel = 500 + Math.random() * 600;
-      piezas.push({ x: izq ? 0 : innerWidth, y: innerHeight * 0.75,
-        vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel,
-        w: 6 + Math.random() * 7, h: 10 + Math.random() * 8,
-        rot: Math.random() * 6.28, vr: (Math.random() - .5) * 14,
-        c: COLORES[Math.floor(Math.random() * COLORES.length)], vida: 3.5 + Math.random() * 1.5 });
-    }
-  }
-  function dibujarConfeti(dt) {
-    cx.clearRect(0, 0, innerWidth, innerHeight);
-    for (let i = piezas.length - 1; i >= 0; i--) {
-      const q = piezas[i];
-      q.vy += 900 * dt; q.vx *= 1 - 0.8 * dt; q.vy *= 1 - 0.5 * dt;
-      q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; q.vida -= dt;
-      if (q.vida <= 0 || q.y > innerHeight + 30) { piezas.splice(i, 1); continue; }
-      cx.save(); cx.translate(q.x, q.y); cx.rotate(q.rot);
-      cx.globalAlpha = Math.min(1, q.vida);
-      cx.fillStyle = q.c; cx.fillRect(-q.w / 2, -q.h / 2, q.w, q.h); cx.restore();
-    }
-  }
-
-  let t0 = performance.now();
-  function bucle(t) {
-    const dt = Math.min((t - t0) / 1000, .05); t0 = t;
-    for (let i = items.length - 1; i >= 0; i--) {
-      const it = items[i];
-      if (!it.drag) { it.y += it.vy * dt; it.rot += it.vr * dt; }
-      if (it.y > innerHeight + 60) { it.el.remove(); items.splice(i, 1); continue; }
-      it.el.style.transform = `translate(${it.x}px, ${it.y}px) translate(-50%, -50%) rotate(${it.rot}deg)`;
-    }
-    if (piezas.length || cv.dataset.sucio) { dibujarConfeti(dt); cv.dataset.sucio = piezas.length ? "1" : ""; }
-    requestAnimationFrame(bucle);
-  }
-  requestAnimationFrame(bucle);
-  setInterval(soltar, 1000);
-  soltar();
+  // si vuelven con el botón "atrás", no se queda la animación ni el sonido
+  addEventListener("pageshow", e => {
+    if (!e.persisted) return;
+    animando = false; capa.style.display = "none";
+    capa.getAnimations().forEach(x => x.cancel()); logo.getAnimations().forEach(x => x.cancel());
+    audio.pause(); audio.currentTime = 0; audio.volume = 1;
+  });
 </script>
 </body>
 </html>
