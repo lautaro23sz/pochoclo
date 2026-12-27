@@ -39,6 +39,12 @@
   .elegido { height: 1.2em; font-size: clamp(13px, 3.4vw, 20px); color: #fff; visibility: hidden; }
   .peleador[aria-pressed="true"] .elegido { visibility: visible; }
 
+  .pelear { position: fixed; left: 50%; bottom: 12px; z-index: 2; transform: translateX(-50%); visibility: hidden;
+            padding: 8px clamp(22px, 7vw, 46px); border-radius: 16px; border: 3px solid #fff; cursor: pointer;
+            background: #ff00ff; color: #000; font: inherit; font-size: clamp(22px, 6vw, 34px); text-decoration: none; text-transform: uppercase;
+            box-shadow: 0 0 22px #ff00ff; animation: latir 1s ease-in-out infinite; }
+  .pelear.listo { visibility: visible; }
+  @keyframes latir { 50% { transform: translateX(-50%) scale(1.07); } }
   .volver { position: fixed; left: 14px; bottom: 12px; z-index: 2; color: #ff00ff; text-decoration: none;
             font-size: clamp(16px, 4vw, 22px); padding: 6px 12px; border-radius: 12px; background: rgba(0, 0, 0, .72); }
   .volver:hover, .volver:focus-visible { background: rgba(255, 0, 255, .3); outline: none; }
@@ -49,6 +55,7 @@
     .peleador { padding: 6px 10px; gap: 0; border-radius: 16px; }
     .arte { height: clamp(50px, 30vh, 130px); } .arte .emoji { font-size: clamp(44px, 24vh, 100px); }
     .nombre { font-size: clamp(18px, 7vh, 30px); } .elegido { height: 1em; font-size: 12px; }
+    .pelear { bottom: 6px; padding: 3px 24px; font-size: 20px; }
     .volver { left: 8px; bottom: 6px; padding: 3px 8px; font-size: 14px; }
   }
 </style>
@@ -61,6 +68,7 @@
 
 <main class="elegir" id="elegir"></main>
 
+<a class="pelear" id="pelear" href="pelea2.html">¡pelear!</a>
 <a class="volver brillo" href="index.html">← volver</a>
 
 <script>
@@ -96,7 +104,8 @@
   function elegir(id) {
     elegido = id;
     botones.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
-    try { sessionStorage.setItem("peleador", id); } catch (e) {}      // lo leerá la pantalla de pelea
+    try { sessionStorage.setItem("peleador", id); } catch (e) {}      // lo lee la pantalla de pelea
+    document.getElementById("pelear").classList.add("listo");
   }
 
   // teclado: flechas para pasar de uno a otro, Enter/Espacio para elegir

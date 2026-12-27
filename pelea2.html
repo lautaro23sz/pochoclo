@@ -1,0 +1,168 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pelea de voluminosos</title>
+<style>
+  @font-face { font-family: "Comic Neue"; font-weight: 700; src: url(ComicNeue-Bold.woff2) format("woff2"); }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  body { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.2vh;
+         padding: 2vh 3vw; color: #ff00ff; user-select: none; -webkit-user-select: none;
+         font: bold 18px "Comic Sans MS", "Comic Neue", cursive; }
+  body::before { content: ""; position: fixed; inset: 0; z-index: 0;
+                 background: linear-gradient(rgba(0, 0, 0, .6), rgba(0, 0, 0, .6)), url(fondo1.webp) center / cover no-repeat; }
+  body > * { position: relative; z-index: 1; }
+  .brillo { text-shadow: 0 0 4px #000, 0 0 8px #000, 0 0 16px rgba(255, 0, 255, .85); }
+
+  h1 { margin: 0; font-size: clamp(20px, 5.2vw, 38px); text-transform: uppercase; text-align: center; }
+  .ayuda { margin: 0; max-width: 640px; text-align: center; color: #fff; font-size: clamp(12px, 3vw, 16px); }
+
+  .hud { width: var(--lado); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  .hud .quien { font-size: clamp(15px, 3.8vw, 22px); }
+  .barra { height: 12px; width: min(46vw, 220px); margin-top: 5px; border: 2px solid #ff00ff; border-radius: 20px; overflow: hidden;
+           background: #000; box-shadow: 0 0 10px #ff00ff; }
+  #vida { height: 100%; width: 100%; background: #ff00ff; transition: width .15s; }
+  #estado { color: #fff; font-size: clamp(15px, 3.8vw, 22px); }
+
+  :root { --lado: min(94vw, 600px, calc(100dvh - 215px)); }
+  #arena { display: block; width: var(--lado); aspect-ratio: 1 / 1; touch-action: none; cursor: crosshair;
+           background: rgba(0, 0, 0, .55); border: 3px solid #ff00ff; border-radius: 14px; box-shadow: 0 0 18px #ff00ff; }
+
+  .botones { display: flex; gap: 12px; align-items: center; justify-content: center; }
+  button, .link { padding: 8px 16px; border: 0; border-radius: 12px; cursor: pointer; text-decoration: none;
+                  background: #ff00ff; color: #000; font: inherit; font-size: clamp(15px, 3.8vw, 20px); }
+  .link { background: rgba(0, 0, 0, .75); color: #ff00ff; border: 2px solid #ff00ff; }
+  #mensaje { min-height: 1.4em; color: #fff; font-size: clamp(16px, 4.4vw, 26px); text-align: center; }
+</style>
+</head>
+<body>
+<h1 class="brillo">pelea de voluminosos</h1>
+<p class="ayuda brillo">Mantén pulsado dentro del campo para atraer a tu peleador hacia el cursor. Choca contra el rival para quitarle vida.</p>
+
+<div class="hud">
+  <div class="quien brillo">Enemigo: <span id="nombreEnemigo"></span>
+    <div class="barra"><div id="vida"></div></div>
+  </div>
+  <div id="estado" class="brillo">Vida: 100%</div>
+</div>
+
+<canvas id="arena" width="600" height="600"></canvas>
+
+<div id="mensaje" class="brillo"></div>
+<div class="botones">
+  <button id="reiniciar" type="button">Reiniciar partida</button>
+  <a class="link" href="jardin.html">← cambiar de peleador</a>
+</div>
+
+<script>
+(() => {
+  const PELEADORES = {
+    mango:    { nombre: "Mango",    img: "gato.png",     emoji: "🥭" },
+    chiquito: { nombre: "Chiquito", img: "gato2(d).png", emoji: "🐈" },
+  };
+  let mio = null;
+  try { mio = sessionStorage.getItem("peleador"); } catch (e) {}
+  if (!PELEADORES[mio]) { location.replace("jardin.html"); return; }      // si entran directo, que primero elijan
+  const rival = mio === "mango" ? "chiquito" : "mango";
+  document.getElementById("nombreEnemigo").textContent = PELEADORES[rival].nombre;
+
+  // imágenes (si alguna no carga, se dibuja el emoji)
+  function cargar(clave) {
+    const f = PELEADORES[clave]; f.cargada = false;
+    const im = new Image(); im.onload = () => { f.cargada = true; }; im.src = f.img; f.im = im;
+  }
+  cargar("mango"); cargar("chiquito");
+
+  const canvas = document.getElementById("arena"), ctx = canvas.getContext("2d");
+  const barraVida = document.getElementById("vida"), estado = document.getElementById("estado"), mensaje = document.getElementById("mensaje");
+  const W = canvas.width, H = canvas.height, R = 42;           // R = radio de choque de cada peleador
+
+  let jugador, enemigo, vidaEnemigo, puntero, tirando, ultimoGolpe, terminada, ultimo = 0;
+
+  const punto = (x, y, vx, vy, clave) => ({ x, y, vx, vy, clave, r: R });
+  function reiniciar() {
+    jugador = punto(155, 300, 1.2, -0.8, mio);
+    enemigo = punto(445, 300, -1, 0.7, rival);
+    vidaEnemigo = 100; puntero = { x: 300, y: 300 };
+    tirando = false; ultimoGolpe = 0; terminada = false; mensaje.textContent = "";
+    hud();
+  }
+  function hud() {
+    barraVida.style.width = Math.max(0, vidaEnemigo) + "%";
+    estado.textContent = "Vida: " + Math.max(0, Math.ceil(vidaEnemigo)) + "%";
+  }
+  function mover(p, k) {
+    p.x += p.vx * k; p.y += p.vy * k;
+    if (p.x < p.r || p.x > W - p.r) { p.vx *= -1; p.x = Math.max(p.r, Math.min(W - p.r, p.x)); }
+    if (p.y < p.r || p.y > H - p.r) { p.vy *= -1; p.y = Math.max(p.r, Math.min(H - p.r, p.y)); }
+    const v = Math.hypot(p.vx, p.vy), max = 7;                  // tope de velocidad para que se pueda controlar
+    if (v > max) { p.vx = p.vx / v * max; p.vy = p.vy / v * max; }
+  }
+  function dibujar(p) {
+    const f = PELEADORES[p.clave];
+    ctx.save(); ctx.shadowColor = "#ff00ff"; ctx.shadowBlur = 18;
+    if (f.cargada && f.im.naturalWidth) {
+      const alto = p.r * 2.5, ancho = alto * f.im.naturalWidth / f.im.naturalHeight;
+      ctx.drawImage(f.im, p.x - ancho / 2, p.y - alto / 2, ancho, alto);
+    } else {
+      ctx.font = (p.r * 2) + "px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(f.emoji, p.x, p.y + p.r * 0.1);
+    }
+    ctx.restore();
+  }
+
+  function cuadro(ahora) {
+    const k = Math.min((ahora - (ultimo || ahora)) / (1000 / 60), 3); ultimo = ahora;   // 1 = un cuadro a 60 fps, así va igual en pantallas de 120 Hz
+    ctx.clearRect(0, 0, W, H);
+
+    if (!terminada) {
+      if (tirando) {
+        const dx = puntero.x - jugador.x, dy = puntero.y - jugador.y, d = Math.hypot(dx, dy) || 1;
+        jugador.vx += dx / d * 0.22 * k; jugador.vy += dy / d * 0.22 * k;
+      }
+      // el rival deriva por el campo y cambia suavemente de dirección
+      enemigo.vx += Math.sin(ahora / 850) * 0.025 * k;
+      enemigo.vy += Math.cos(ahora / 1050) * 0.025 * k;
+      mover(jugador, k); mover(enemigo, k);
+
+      const dist = Math.hypot(jugador.x - enemigo.x, jugador.y - enemigo.y);
+      if (dist < jugador.r + enemigo.r && ahora - ultimoGolpe > 650) {
+        vidaEnemigo -= 20; ultimoGolpe = ahora; hud();
+        const nx = (enemigo.x - jugador.x) / (dist || 1), ny = (enemigo.y - jugador.y) / (dist || 1);   // el choque los separa
+        jugador.vx -= nx * 2.5; jugador.vy -= ny * 2.5;
+        enemigo.vx += nx * 2.5; enemigo.vy += ny * 2.5;
+        if (vidaEnemigo <= 0) {
+          vidaEnemigo = 0; hud(); terminada = true;
+          mensaje.textContent = "¡Ganaste! " + PELEADORES[rival].nombre + " se quedó sin vida.";
+        }
+      }
+    }
+
+    if (tirando && !terminada) {                                // línea de ayuda mientras atraes a tu peleador
+      ctx.beginPath(); ctx.moveTo(jugador.x, jugador.y); ctx.lineTo(puntero.x, puntero.y);
+      ctx.strokeStyle = "rgba(255, 0, 255, .55)"; ctx.lineWidth = 3; ctx.setLineDash([5, 7]); ctx.stroke(); ctx.setLineDash([]);
+    }
+    dibujar(jugador); dibujar(enemigo);
+    requestAnimationFrame(cuadro);
+  }
+
+  function ubicar(e) {
+    const r = canvas.getBoundingClientRect();
+    puntero.x = (e.clientX - r.left) * W / r.width;
+    puntero.y = (e.clientY - r.top) * H / r.height;
+  }
+  canvas.addEventListener("pointerdown", e => { ubicar(e); tirando = true; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", ubicar);
+  canvas.addEventListener("pointerup", () => tirando = false);
+  canvas.addEventListener("pointercancel", () => tirando = false);
+  document.getElementById("reiniciar").addEventListener("click", reiniciar);
+
+  reiniciar();
+  requestAnimationFrame(cuadro);
+})();
+</script>
+</body>
+</html>
