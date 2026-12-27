@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Las mejores cosas para hacer en Orán</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #f6f3ec; color: #1f2a24; font: 17px/1.6 Georgia, "Times New Roman", serif; }
+  a { color: inherit; }
+
+  header.barra { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center;
+                 justify-content: space-between; padding: 16px clamp(16px, 5vw, 56px); color: #fff;
+                 font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .marca { font-weight: 700; letter-spacing: .04em; text-transform: uppercase; font-size: 15px; }
+  .volver { text-decoration: none; font-size: 15px; padding: 6px 12px; border-radius: 99px; background: rgba(0, 0, 0, .35); }
+
+  .portada { position: relative; min-height: min(78vh, 560px); display: flex; align-items: flex-end;
+             background: linear-gradient(180deg, rgba(0, 0, 0, .25), rgba(0, 0, 0, .7)), url(fondo1.webp) center / cover no-repeat; color: #fff; }
+  .portada .texto { width: min(100%, 860px); margin: 0 auto; padding: 120px clamp(16px, 5vw, 32px) 40px; }
+  .lugar { margin: 0 0 8px; font: 600 14px/1.2 system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #ffd98a; }
+  h1 { margin: 0; font-size: clamp(32px, 7vw, 58px); line-height: 1.1; }
+  .bajada { margin: 14px 0 0; font-size: clamp(17px, 2.4vw, 21px); color: #f1ede3; max-width: 38em; }
+
+  main { width: min(100%, 860px); margin: 0 auto; padding: 36px clamp(16px, 5vw, 32px) 64px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 22px; font: 14px/1.4 system-ui, sans-serif; color: #5d6a62; }
+  p.intro { margin: 0 0 34px; font-size: 19px; }
+  h2 { margin: 0 0 18px; font-size: clamp(24px, 4.4vw, 32px); line-height: 1.2; }
+
+  ol.top { list-style: none; counter-reset: lugar; margin: 0; padding: 0; display: grid; gap: 14px; }
+  ol.top li { counter-increment: lugar; display: flex; align-items: center; gap: 18px; padding: 20px clamp(16px, 4vw, 28px);
+              background: #fff; border-radius: 16px; box-shadow: 0 2px 14px rgba(31, 42, 36, .09); }
+  ol.top li::before { content: counter(lugar) "."; font: 800 clamp(30px, 6vw, 44px)/1 system-ui, sans-serif; color: #2e7d4f; min-width: 1.4em; }
+  ol.top .titulo { font-size: clamp(24px, 5vw, 34px); font-weight: 700; }
+
+  footer { padding: 26px 16px 40px; text-align: center; color: #6c776f; font: 14px/1.5 system-ui, sans-serif; }
+</style>
+</head>
+<body>
+<header class="barra">
+  <span class="marca">Guía Orán</span>
+  <a class="volver" href="index.html">← volver</a>
+</header>
+
+<section class="portada">
+  <div class="texto">
+    <p class="lugar">San Ramón de la Nueva Orán · Salta · Argentina</p>
+    <h1>Las mejores cosas para hacer en Orán</h1>
+    <p class="bajada">Tu guía de viaje para conocer la ciudad, con las actividades imprescindibles ordenadas de la más recomendada a la menos.</p>
+  </div>
+</section>
+
+<main>
+  <div class="meta"><span>Guía de viaje</span><span>Lectura de 1 minuto</span></div>
+  <p class="intro">¿Estás planeando una escapada al norte salteño? Antes de armar tu itinerario, esto es lo que no te puedes perder.</p>
+
+  <h2>Top de actividades</h2>
+  <ol class="top">
+    <li><span class="titulo">Nada</span></li>
+  </ol>
+</main>
+
+<footer>© Guía Orán · Todos los derechos reservados</footer>
+</body>
+</html>
