@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -54,7 +53,7 @@
 <div id="mensaje" class="brillo"></div>
 <div class="botones">
   <button id="reiniciar" type="button">Reiniciar partida</button>
-  <a class="link" href="jardin.html">← cambiar de peleador</a>
+  <a class="link" href="pelea.html">← cambiar de peleador</a>
 </div>
 
 <script>
@@ -65,7 +64,7 @@
   };
   let mio = null;
   try { mio = sessionStorage.getItem("peleador"); } catch (e) {}
-  if (!PELEADORES[mio]) { location.replace("jardin.html"); return; }      // si entran directo, que primero elijan
+  if (!PELEADORES[mio]) { location.replace("pelea.html"); return; }      // si entran directo, que primero elijan
   const rival = mio === "mango" ? "chiquito" : "mango";
   document.getElementById("nombreEnemigo").textContent = PELEADORES[rival].nombre;
 
@@ -80,14 +79,35 @@
   const barraVida = document.getElementById("vida"), estado = document.getElementById("estado"), mensaje = document.getElementById("mensaje");
   const W = canvas.width, H = canvas.height, R = 42;           // R = radio de choque de cada peleador
 
+  // ---- velocidades (px por cuadro a 60 fps) ----
+  const VEL_MAX_JUGADOR = 7;        // tope de tu peleador mientras lo atraes
+  const VEL_MAX_ENEMIGO = 4;        // tope del rival
+  const EMPUJE_CHOQUE = 1.5;        // cuánto los separa un golpe
+  const VEL_TRAS_CHOQUE = 3.2;      // tope de velocidad de ambos justo después de un golpe
+
+  // ---- sonidos (en esta misma carpeta) ----
+  const sonar = ruta => { const a = new Audio(ruta); a.preload = "auto"; return a; };
+  const GOLPES = [sonar("punch.mp3"), sonar("bone-crack-meme.mp3")];
+  const VICTORIA = sonar("cheers.mp3");
+  const todos = [...GOLPES, VICTORIA];
+  function reproducir(a) { try { a.currentTime = 0; const p = a.play(); if (p) p.catch(() => {}); } catch (e) {} }
+  // los navegadores de celular piden "desbloquear" el audio con un toque
+  let desbloqueado = false;
+  function desbloquear() {
+    if (desbloqueado) return; desbloqueado = true;
+    todos.forEach(a => { a.muted = true; const p = a.play(); if (p) p.then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; }); });
+  }
+  let temporizadorVictoria = null;
+
   let jugador, enemigo, vidaEnemigo, puntero, tirando, ultimoGolpe, terminada, ultimo = 0;
 
-  const punto = (x, y, vx, vy, clave) => ({ x, y, vx, vy, clave, r: R });
+  const punto = (x, y, vx, vy, clave, vmax) => ({ x, y, vx, vy, clave, r: R, vmax });
   function reiniciar() {
-    jugador = punto(155, 300, 1.2, -0.8, mio);
-    enemigo = punto(445, 300, -1, 0.7, rival);
+    jugador = punto(155, 300, 1.2, -0.8, mio, VEL_MAX_JUGADOR);
+    enemigo = punto(445, 300, -1, 0.7, rival, VEL_MAX_ENEMIGO);
     vidaEnemigo = 100; puntero = { x: 300, y: 300 };
     tirando = false; ultimoGolpe = 0; terminada = false; mensaje.textContent = "";
+    clearTimeout(temporizadorVictoria); VICTORIA.pause(); VICTORIA.currentTime = 0;
     hud();
   }
   function hud() {
@@ -98,7 +118,10 @@
     p.x += p.vx * k; p.y += p.vy * k;
     if (p.x < p.r || p.x > W - p.r) { p.vx *= -1; p.x = Math.max(p.r, Math.min(W - p.r, p.x)); }
     if (p.y < p.r || p.y > H - p.r) { p.vy *= -1; p.y = Math.max(p.r, Math.min(H - p.r, p.y)); }
-    const v = Math.hypot(p.vx, p.vy), max = 7;                  // tope de velocidad para que se pueda controlar
+    limitar(p, p.vmax);                                         // tope de velocidad para que se pueda controlar
+  }
+  function limitar(p, max) {
+    const v = Math.hypot(p.vx, p.vy);
     if (v > max) { p.vx = p.vx / v * max; p.vy = p.vy / v * max; }
   }
   function dibujar(p) {
@@ -132,10 +155,13 @@
       if (dist < jugador.r + enemigo.r && ahora - ultimoGolpe > 650) {
         vidaEnemigo -= 20; ultimoGolpe = ahora; hud();
         const nx = (enemigo.x - jugador.x) / (dist || 1), ny = (enemigo.y - jugador.y) / (dist || 1);   // el choque los separa
-        jugador.vx -= nx * 2.5; jugador.vy -= ny * 2.5;
-        enemigo.vx += nx * 2.5; enemigo.vy += ny * 2.5;
+        jugador.vx -= nx * EMPUJE_CHOQUE; jugador.vy -= ny * EMPUJE_CHOQUE;
+        enemigo.vx += nx * EMPUJE_CHOQUE; enemigo.vy += ny * EMPUJE_CHOQUE;
+        limitar(jugador, VEL_TRAS_CHOQUE); limitar(enemigo, VEL_TRAS_CHOQUE);    // el golpe no los dispara
+        reproducir(GOLPES[Math.floor(Math.random() * GOLPES.length)]);           // punch o bone-crack, al azar
         if (vidaEnemigo <= 0) {
           vidaEnemigo = 0; hud(); terminada = true;
+          temporizadorVictoria = setTimeout(() => reproducir(VICTORIA), 400);    // aplausos justo después del último golpe
           mensaje.textContent = "¡Ganaste! " + PELEADORES[rival].nombre + " se quedó sin vida.";
         }
       }
@@ -154,9 +180,9 @@
     puntero.x = (e.clientX - r.left) * W / r.width;
     puntero.y = (e.clientY - r.top) * H / r.height;
   }
-  canvas.addEventListener("pointerdown", e => { ubicar(e); tirando = true; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointerdown", e => { desbloquear(); ubicar(e); tirando = true; canvas.setPointerCapture(e.pointerId); });
   canvas.addEventListener("pointermove", ubicar);
-  canvas.addEventListener("pointerup", () => tirando = false);
+  canvas.addEventListener("pointerup", () => { tirando = false; desbloquear(); });
   canvas.addEventListener("pointercancel", () => tirando = false);
   document.getElementById("reiniciar").addEventListener("click", reiniciar);
 
