@@ -1,0 +1,1683 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mi Jardín Virtual</title>
+
+<style>
+:root {
+  --bg: #f8f4f7;
+  --panel: #ffffff;
+  --pink: #d63384;
+  --pink-dark: #ad2167;
+  --pink-light: #fce7f2;
+  --pink-border: #edc5d9;
+  --text: #352832;
+  --muted: #806d7a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+header {
+  padding: 22px;
+  text-align: center;
+  background: var(--pink-light);
+  border-bottom: 1px solid var(--pink-border);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 26px;
+  color: var(--pink-dark);
+}
+
+header p {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+main {
+  max-width: 1250px;
+  margin: 25px auto;
+  padding: 0 16px;
+}
+
+.tabs {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+button,
+.upload-label {
+  border: 1px solid var(--pink-border);
+  background: #fff;
+  color: var(--text);
+  padding: 9px 13px;
+  border-radius: 9px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  transition: background .15s, border-color .15s;
+}
+
+button:hover,
+.upload-label:hover {
+  background: var(--pink-light);
+  border-color: var(--pink);
+}
+
+button.active,
+.primary {
+  background: var(--pink);
+  color: white;
+  border-color: var(--pink);
+}
+
+button.active:hover,
+.primary:hover {
+  background: var(--pink-dark);
+}
+
+button:disabled {
+  opacity: .4;
+  cursor: not-allowed;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--pink-border);
+  border-radius: 14px;
+  padding: 17px;
+  margin-bottom: 18px;
+}
+
+.panel h2 {
+  font-size: 19px;
+  margin: 0 0 14px;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+
+.toolbar label,
+.control label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+input[type=color] {
+  width: 38px;
+  height: 34px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+input[type=range] {
+  width: 105px;
+  accent-color: var(--pink);
+}
+
+input[type=file] {
+  display: none;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 18px;
+}
+
+.canvas-wrap {
+  background: #f5edf2;
+  border: 1px solid var(--pink-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+
+canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: transparent;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#workshopCanvas {
+  width: min(100%, 560px);
+  aspect-ratio: 1;
+  background: #fff;
+  border: 1px solid #e5dce2;
+}
+
+.side h3 {
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+
+.side button {
+  width: 100%;
+  margin-bottom: 7px;
+  text-align: left;
+}
+
+.side .hint {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+  gap: 10px;
+}
+
+.gallery-item {
+  border: 2px solid var(--pink-border);
+  border-radius: 10px;
+  padding: 7px;
+  cursor: pointer;
+  background: #fff;
+  text-align: center;
+  min-width: 0;
+}
+
+.gallery-item.selected {
+  border-color: var(--pink);
+  background: var(--pink-light);
+}
+
+.gallery-item img {
+  width: 100%;
+  height: 85px;
+  object-fit: contain;
+}
+
+.gallery-item span {
+  display: block;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.garden-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 245px;
+  gap: 16px;
+}
+
+#garden {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1200/740;
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #91aa7c;
+  background: #a8c98b;
+  touch-action: none;
+  user-select: none;
+}
+
+#groundCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  touch-action: none;
+}
+
+.garden-object {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  max-width: none;
+}
+
+.garden-object img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.garden-object.selected {
+  outline: 2px dashed var(--pink-dark);
+  outline-offset: 3px;
+}
+
+.garden-object:active {
+  cursor: grabbing;
+}
+
+.controls-section {
+  margin-bottom: 19px;
+}
+
+.controls-section h3 {
+  margin: 0 0 10px;
+  font-size: 15px;
+}
+
+.control {
+  margin: 12px 0;
+}
+
+.control input {
+  width: 100%;
+}
+
+.control-value {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.layer-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.layer-buttons button {
+  text-align: center;
+  padding: 8px 5px;
+  font-size: 12px;
+}
+
+.selected-name {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 13px;
+  padding: 12px 0;
+}
+
+.status {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+@media(max-width:760px) {
+  .workspace,
+  .garden-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .side h3 {
+    grid-column: 1/-1;
+  }
+
+  .side .hint {
+    grid-column: 1/-1;
+  }
+
+  .tabs {
+    flex-wrap: wrap;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Mi Jardín Virtual</h1>
+  <p>Dibujá, creá y construí tu propio jardín.</p>
+</header>
+
+<main>
+
+  <div class="tabs">
+    <button id="tabWorkshop" class="active">Taller de dibujo</button>
+    <button id="tabGarden">Mi jardín</button>
+  </div>
+
+  <!-- TALLER -->
+
+  <section id="workshopSection">
+
+    <div class="panel">
+      <h2>Taller de dibujo</h2>
+
+      <div class="toolbar">
+        <label>
+          Color
+          <input type="color" id="workColor" value="#315f35">
+        </label>
+
+        <label>
+          Grosor
+          <input type="range" id="workSize" min="1" max="60" value="12">
+        </label>
+
+        <label>
+          Intensidad
+          <input type="range" id="workOpacity" min="10" max="100" value="100">
+        </label>
+      </div>
+
+      <div class="toolbar" id="workBrushes">
+        <button class="active" data-brush="brush">Pincel</button>
+        <button data-brush="airbrush">Aerógrafo</button>
+        <button data-brush="oil">Óleo</button>
+        <button data-brush="crayon">Crayón</button>
+        <button data-brush="eraser">Borrador</button>
+        <button id="workUndo">Deshacer</button>
+        <button id="workClear">Limpiar</button>
+      </div>
+
+      <div class="workspace">
+
+        <div class="canvas-wrap">
+          <canvas id="workshopCanvas" width="560" height="560"></canvas>
+        </div>
+
+        <div class="side">
+          <h3>Tu creación</h3>
+
+          <button class="primary" id="saveCreation">
+            Guardar dibujo
+          </button>
+
+          <p class="hint">
+            Dibujá libremente. Cuando termines, guardá tu creación para poder colocarla en el jardín.
+          </p>
+
+          <p class="hint">
+            Los dibujos se guardan con fondo transparente.
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Mis creaciones</h2>
+      <div id="workGallery" class="gallery"></div>
+      <p id="workEmpty" class="empty">
+        Todavía no guardaste ningún dibujo.
+      </p>
+    </div>
+
+  </section>
+
+  <!-- JARDÍN -->
+
+  <section id="gardenSection" class="hidden">
+
+    <div class="panel">
+      <h2>Mi jardín</h2>
+
+      <div class="toolbar">
+        <button id="selectMode" class="active">Seleccionar objetos</button>
+        <button id="paintMode">Dibujar en el terreno</button>
+
+        <label class="upload-label" for="imageUpload">
+          Subir imagen
+        </label>
+
+        <input id="imageUpload" type="file" accept="image/*">
+
+        <button id="exportGarden">Descargar jardín</button>
+      </div>
+
+      <div class="garden-layout">
+
+        <div>
+          <div id="garden">
+            <canvas id="groundCanvas" width="1200" height="740"></canvas>
+          </div>
+
+          <p class="status" id="gardenStatus">
+            Seleccioná una creación y hacé clic en el jardín para colocarla.
+          </p>
+        </div>
+
+        <div class="panel" style="margin:0">
+
+          <div id="gardenSelectControls">
+
+            <div class="controls-section">
+              <h3>Objeto seleccionado</h3>
+
+              <div id="selectedName" class="selected-name">
+                Ningún objeto seleccionado.
+              </div>
+
+              <div class="control">
+                <label>
+                  Tamaño
+                  <span id="sizeValue" class="control-value">100%</span>
+                </label>
+                <input id="objectSize" type="range" min="20" max="300" value="100" disabled>
+              </div>
+
+              <div class="control">
+                <label>
+                  Rotación
+                  <span id="rotationValue" class="control-value">0°</span>
+                </label>
+                <input id="objectRotation" type="range" min="-180" max="180" value="0" disabled>
+              </div>
+            </div>
+
+            <div class="controls-section">
+              <h3>Orden de capas</h3>
+
+              <div class="layer-buttons">
+                <button id="bringFront" disabled>Traer al frente</button>
+                <button id="sendBack" disabled>Enviar al fondo</button>
+                <button id="layerUp" disabled>Subir una capa</button>
+                <button id="layerDown" disabled>Bajar una capa</button>
+              </div>
+
+              <p class="hint">
+                Los objetos que están más adelante se dibujan por encima de los demás.
+              </p>
+            </div>
+
+            <button id="deleteObject" disabled style="width:100%">
+              Eliminar objeto
+            </button>
+
+          </div>
+
+          <div id="gardenPaintControls" class="hidden">
+
+            <h3>Pinceles del terreno</h3>
+
+            <div class="toolbar">
+              <label>
+                Color
+                <input type="color" id="gardenColor" value="#568b43">
+              </label>
+            </div>
+
+            <div class="control">
+              <label>
+                Grosor
+                <span id="gardenSizeValue" class="control-value">25</span>
+              </label>
+              <input id="gardenSize" type="range" min="2" max="120" value="25">
+            </div>
+
+            <div class="control">
+              <label>
+                Intensidad
+                <span id="gardenOpacityValue" class="control-value">100%</span>
+              </label>
+              <input id="gardenOpacity" type="range" min="10" max="100" value="100">
+            </div>
+
+            <div class="toolbar" id="gardenBrushes">
+              <button class="active" data-brush="brush">Pincel</button>
+              <button data-brush="airbrush">Aerógrafo</button>
+              <button data-brush="oil">Óleo</button>
+              <button data-brush="crayon">Crayón</button>
+              <button data-brush="eraser">Borrador</button>
+            </div>
+
+            <button id="groundUndo">Deshacer</button>
+            <button id="groundClear">Limpiar terreno</button>
+
+            <p class="hint">
+              La pintura del terreno es independiente de los objetos. El borrador no elimina flores ni otros dibujos.
+            </p>
+
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Creaciones disponibles</h2>
+      <div id="gardenGallery" class="gallery"></div>
+      <p id="gardenEmpty" class="empty">
+        Guardá dibujos en el taller o subí imágenes para agregarlas aquí.
+      </p>
+    </div>
+
+  </section>
+
+</main>
+
+<script>
+
+/* ESTADO GENERAL */
+
+const STORAGE_KEY = "miMundoVirtualV3";
+
+const $ = id => document.getElementById(id);
+
+let creations = [];
+let objects = [];
+
+let selectedCreation = null;
+let selectedObject = null;
+
+let gardenMode = "select";
+
+const workshop = $("workshopCanvas");
+const workCtx = workshop.getContext("2d");
+
+const ground = $("groundCanvas");
+const groundCtx = ground.getContext("2d");
+
+let workBrush = "brush";
+let gardenBrush = "brush";
+
+let workDrawing = false;
+let gardenDrawing = false;
+
+let workLast = null;
+let gardenLast = null;
+
+let workHistory = [];
+let groundHistory = [];
+
+
+/* PERSISTENCIA */
+
+function saveState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      creations,
+      objects,
+      ground: ground.toDataURL("image/png")
+    }));
+  } catch(error) {
+    alert("No se pudo guardar. Es posible que el almacenamiento del navegador esté lleno. Probá con imágenes más pequeñas.");
+  }
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+
+    const data = JSON.parse(raw);
+
+    creations = Array.isArray(data.creations) ? data.creations : [];
+    objects = Array.isArray(data.objects) ? data.objects : [];
+
+    objects.forEach(obj => {
+      if(!obj.w) obj.w = obj.size || 120;
+      if(!obj.h) obj.h = obj.w / (obj.aspect || 1);
+      if(!Number.isFinite(obj.rotation)) obj.rotation = 0;
+    });
+
+    if(data.ground) {
+      const img = new Image();
+
+      img.onload = () => {
+        groundCtx.clearRect(0, 0, ground.width, ground.height);
+        groundCtx.drawImage(img, 0, 0, ground.width, ground.height);
+      };
+
+      img.src = data.ground;
+    }
+
+  } catch(error) {
+    console.warn("No se pudo recuperar el jardín", error);
+  }
+}
+
+
+/* NAVEGACIÓN */
+
+function setTab(tab) {
+  const isWorkshop = tab === "workshop";
+
+  $("workshopSection").classList.toggle("hidden", !isWorkshop);
+  $("gardenSection").classList.toggle("hidden", isWorkshop);
+
+  $("tabWorkshop").classList.toggle("active", isWorkshop);
+  $("tabGarden").classList.toggle("active", !isWorkshop);
+
+  if(!isWorkshop) renderGarden();
+}
+
+$("tabWorkshop").onclick = () => setTab("workshop");
+$("tabGarden").onclick = () => setTab("garden");
+
+
+/* MOTOR DE PINCELES */
+
+function drawBrush(ctx, x1, y1, x2, y2, settings, brush) {
+  const {color, size, opacity} = settings;
+
+  const distance = Math.hypot(x2-x1, y2-y1);
+  const steps = Math.max(1, Math.ceil(distance / Math.max(2, size*.25)));
+
+  ctx.save();
+  ctx.globalAlpha = opacity;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+
+  if(brush === "eraser") {
+    ctx.globalCompositeOperation = "destination-out";
+    ctx.strokeStyle = "rgba(0,0,0,1)";
+    ctx.lineWidth = size * 1.5;
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  else if(brush === "brush") {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = size;
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  else if(brush === "oil") {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = size;
+
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+
+    for(let i=0; i<steps*2; i++) {
+      const t = Math.random();
+
+      const x = x1+(x2-x1)*t+(Math.random()-.5)*size*.8;
+      const y = y1+(y2-y1)*t+(Math.random()-.5)*size*.8;
+
+      ctx.globalAlpha = opacity*.55;
+      ctx.fillStyle = color;
+
+      ctx.beginPath();
+      ctx.ellipse(
+        x, y,
+        size*.12,
+        size*.28,
+        Math.random()*Math.PI,
+        0,
+        Math.PI*2
+      );
+      ctx.fill();
+    }
+  }
+
+  else if(brush === "airbrush") {
+    const count = Math.max(2, Math.ceil(size*.65));
+
+    for(let s=0; s<=steps; s++) {
+      const t = s/steps;
+
+      const cx = x1+(x2-x1)*t;
+      const cy = y1+(y2-y1)*t;
+
+      for(let i=0; i<count; i++) {
+        const angle = Math.random()*Math.PI*2;
+        const radius = Math.random()*size*1.4;
+
+        ctx.globalAlpha = opacity*.12;
+        ctx.fillStyle = color;
+
+        ctx.beginPath();
+        ctx.arc(
+          cx+Math.cos(angle)*radius,
+          cy+Math.sin(angle)*radius,
+          Math.max(1, size*.035),
+          0,
+          Math.PI*2
+        );
+        ctx.fill();
+      }
+    }
+  }
+
+  else if(brush === "crayon") {
+    for(let s=0; s<=steps; s++) {
+      const t = s/steps;
+
+      const cx = x1+(x2-x1)*t;
+      const cy = y1+(y2-y1)*t;
+
+      for(let i=0; i<Math.max(4, size*.7); i++) {
+        const ox = (Math.random()-.5)*size;
+        const oy = (Math.random()-.5)*size;
+
+        if(ox*ox+oy*oy < size*size*.35) {
+          ctx.globalAlpha = opacity*(.25+Math.random()*.35);
+          ctx.fillStyle = color;
+
+          ctx.fillRect(
+            cx+ox,
+            cy+oy,
+            1.5+Math.random()*2,
+            1.5+Math.random()*2
+          );
+        }
+      }
+    }
+  }
+
+  ctx.restore();
+}
+
+function canvasPoint(canvas, event) {
+  const rect = canvas.getBoundingClientRect();
+
+  return {
+    x: (event.clientX-rect.left)*canvas.width/rect.width,
+    y: (event.clientY-rect.top)*canvas.height/rect.height
+  };
+}
+
+function pushHistory(canvas, history) {
+  history.push(canvas.toDataURL("image/png"));
+
+  if(history.length > 25) history.shift();
+}
+
+function undoCanvas(canvas, ctx, history) {
+  if(!history.length) return;
+
+  const img = new Image();
+
+  img.onload = () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+
+    if(canvas === ground) saveState();
+  };
+
+  img.src = history.pop();
+}
+
+
+/* TALLER DE DIBUJO */
+
+function workSettings() {
+  return {
+    color: $("workColor").value,
+    size: Number($("workSize").value),
+    opacity: Number($("workOpacity").value)/100
+  };
+}
+
+function setBrushButtons(container, brush) {
+  container.querySelectorAll("[data-brush]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.brush === brush);
+  });
+}
+
+$("workBrushes").querySelectorAll("[data-brush]").forEach(btn => {
+  btn.onclick = () => {
+    workBrush = btn.dataset.brush;
+    setBrushButtons($("workBrushes"), workBrush);
+  };
+});
+
+workshop.addEventListener("pointerdown", e => {
+  if(e.button !== 0) return;
+
+  e.preventDefault();
+
+  pushHistory(workshop, workHistory);
+
+  workDrawing = true;
+  workLast = canvasPoint(workshop, e);
+
+  workshop.setPointerCapture(e.pointerId);
+
+  drawBrush(
+    workCtx,
+    workLast.x,
+    workLast.y,
+    workLast.x,
+    workLast.y,
+    workSettings(),
+    workBrush
+  );
+});
+
+workshop.addEventListener("pointermove", e => {
+  if(!workDrawing) return;
+
+  const p = canvasPoint(workshop, e);
+
+  drawBrush(
+    workCtx,
+    workLast.x,
+    workLast.y,
+    p.x,
+    p.y,
+    workSettings(),
+    workBrush
+  );
+
+  workLast = p;
+});
+
+function endWorkDraw() {
+  workDrawing = false;
+  workLast = null;
+}
+
+workshop.addEventListener("pointerup", endWorkDraw);
+workshop.addEventListener("pointercancel", endWorkDraw);
+
+$("workUndo").onclick = () => {
+  undoCanvas(workshop, workCtx, workHistory);
+};
+
+$("workClear").onclick = () => {
+  if(!confirm("¿Limpiar todo el dibujo del taller?")) return;
+
+  pushHistory(workshop, workHistory);
+  workCtx.clearRect(0, 0, workshop.width, workshop.height);
+};
+
+
+/* RECORTAR Y GUARDAR DIBUJOS */
+
+function cropCanvas(source) {
+  const ctx = source.getContext("2d");
+  const pixels = ctx.getImageData(0, 0, source.width, source.height);
+
+  let minX = source.width;
+  let minY = source.height;
+  let maxX = 0;
+  let maxY = 0;
+  let found = false;
+
+  for(let y=0; y<source.height; y++) {
+    for(let x=0; x<source.width; x++) {
+      if(pixels.data[(y*source.width+x)*4+3] > 0) {
+        found = true;
+
+        minX = Math.min(minX, x);
+        minY = Math.min(minY, y);
+        maxX = Math.max(maxX, x);
+        maxY = Math.max(maxY, y);
+      }
+    }
+  }
+
+  if(!found) return null;
+
+  const margin = 8;
+
+  minX = Math.max(0, minX-margin);
+  minY = Math.max(0, minY-margin);
+  maxX = Math.min(source.width-1, maxX+margin);
+  maxY = Math.min(source.height-1, maxY+margin);
+
+  const result = document.createElement("canvas");
+
+  result.width = maxX-minX+1;
+  result.height = maxY-minY+1;
+
+  result.getContext("2d").drawImage(
+    source,
+    minX,
+    minY,
+    result.width,
+    result.height,
+    0,
+    0,
+    result.width,
+    result.height
+  );
+
+  return result.toDataURL("image/png");
+}
+
+$("saveCreation").onclick = () => {
+  const image = cropCanvas(workshop);
+
+  if(!image) {
+    alert("Primero dibujá algo en el taller.");
+    return;
+  }
+
+  const name = prompt("¿Qué nombre querés ponerle a tu creación?", "Mi dibujo");
+
+  if(name === null) return;
+
+  const id = crypto.randomUUID
+    ? crypto.randomUUID()
+    : String(Date.now()+Math.random());
+
+  const img = new Image();
+
+  img.onload = () => {
+    creations.push({
+      id,
+      name: name.trim() || "Mi dibujo",
+      src: image,
+      aspect: img.width/img.height
+    });
+
+    selectedCreation = id;
+
+    saveState();
+    renderGalleries();
+    setTab("garden");
+
+    $("gardenStatus").textContent =
+      "Hacé clic en el jardín para colocar tu creación.";
+  };
+
+  img.src = image;
+};
+
+
+/* GALERÍAS */
+
+function makeGalleryItem(creation, selected, action) {
+  const div = document.createElement("div");
+
+  div.className = "gallery-item" + (selected ? " selected" : "");
+
+  const img = document.createElement("img");
+  img.src = creation.src;
+  img.alt = creation.name;
+
+  const label = document.createElement("span");
+  label.textContent = creation.name;
+
+  div.append(img, label);
+  div.onclick = action;
+
+  return div;
+}
+
+function renderGalleries() {
+  const workGallery = $("workGallery");
+  const gardenGallery = $("gardenGallery");
+
+  workGallery.innerHTML = "";
+  gardenGallery.innerHTML = "";
+
+  creations.forEach(c => {
+    workGallery.appendChild(
+      makeGalleryItem(c, selectedCreation === c.id, () => {
+        selectedCreation = c.id;
+        renderGalleries();
+      })
+    );
+
+    gardenGallery.appendChild(
+      makeGalleryItem(c, selectedCreation === c.id, () => {
+        selectedCreation = c.id;
+        gardenMode = "select";
+
+        updateModeUI();
+        renderGalleries();
+
+        $("gardenStatus").textContent =
+          "Hacé clic en el jardín para colocar: " + c.name;
+      })
+    );
+  });
+
+  $("workEmpty").classList.toggle("hidden", creations.length > 0);
+  $("gardenEmpty").classList.toggle("hidden", creations.length > 0);
+}
+
+
+/* MODOS DEL JARDÍN */
+
+function updateModeUI() {
+  const painting = gardenMode === "paint";
+
+  $("selectMode").classList.toggle("active", !painting);
+  $("paintMode").classList.toggle("active", painting);
+
+  $("gardenSelectControls").classList.toggle("hidden", painting);
+  $("gardenPaintControls").classList.toggle("hidden", !painting);
+
+  $("garden").style.cursor = painting ? "crosshair" : "default";
+}
+
+$("selectMode").onclick = () => {
+  gardenMode = "select";
+  updateModeUI();
+  renderGarden();
+};
+
+$("paintMode").onclick = () => {
+  gardenMode = "paint";
+  selectedObject = null;
+
+  updateModeUI();
+  renderGarden();
+  updateObjectControls();
+};
+
+
+/* OBJETOS DEL JARDÍN */
+
+function getCreation(id) {
+  return creations.find(c => c.id === id);
+}
+
+function renderGarden() {
+  const garden = $("garden");
+
+  garden.querySelectorAll(".garden-object").forEach(el => el.remove());
+
+  objects.forEach((obj, index) => {
+    const creation = getCreation(obj.creationId);
+
+    if(!creation) return;
+
+    const el = document.createElement("div");
+
+    el.className = "garden-object" +
+      (selectedObject === obj.id ? " selected" : "");
+
+    el.style.left = (obj.x/ground.width*100) + "%";
+    el.style.top = (obj.y/ground.height*100) + "%";
+    el.style.width = (obj.w/ground.width*100) + "%";
+
+    el.style.zIndex = String(index+2);
+
+    el.style.transform =
+      `translate(-50%, -50%) rotate(${obj.rotation || 0}deg)`;
+
+    el.dataset.id = obj.id;
+
+    const img = document.createElement("img");
+
+    img.src = creation.src;
+    img.draggable = false;
+    img.alt = creation.name;
+
+    el.appendChild(img);
+
+    el.addEventListener("pointerdown", e => {
+      if(gardenMode !== "select") return;
+
+      e.preventDefault();
+      e.stopPropagation();
+
+      selectedObject = obj.id;
+
+      // Actualizar la selección sin reconstruir los objetos.
+      // Esto evita que el elemento desaparezca antes de comenzar el arrastre.
+
+      document.querySelectorAll(".garden-object").forEach(item => {
+        item.classList.toggle(
+          "selected",
+          item.dataset.id === selectedObject
+        );
+      });
+
+      updateObjectControls();
+
+      startObjectDrag(e, obj, el);
+    });
+
+    garden.appendChild(el);
+  });
+
+  updateObjectControls();
+}
+
+
+/* MOVIMIENTO CORREGIDO DE OBJETOS */
+
+function startObjectDrag(event, obj, element) {
+  const startX = event.clientX;
+  const startY = event.clientY;
+
+  const originalX = obj.x;
+  const originalY = obj.y;
+
+  const rect = ground.getBoundingClientRect();
+
+  const scaleX = ground.width/rect.width;
+  const scaleY = ground.height/rect.height;
+
+  let moved = false;
+
+  try {
+    element.setPointerCapture(event.pointerId);
+  } catch(error) {
+    console.warn("No se pudo capturar el puntero", error);
+  }
+
+  function move(e) {
+    if(e.pointerId !== event.pointerId) return;
+
+    const dx = (e.clientX-startX)*scaleX;
+    const dy = (e.clientY-startY)*scaleY;
+
+    if(Math.abs(dx) > 1 || Math.abs(dy) > 1) {
+      moved = true;
+    }
+
+    obj.x = originalX+dx;
+    obj.y = originalY+dy;
+
+    element.style.left = (obj.x/ground.width*100)+"%";
+    element.style.top = (obj.y/ground.height*100)+"%";
+  }
+
+  function finish(e) {
+    if(e.pointerId !== event.pointerId) return;
+
+    element.removeEventListener("pointermove", move);
+    element.removeEventListener("pointerup", finish);
+    element.removeEventListener("pointercancel", finish);
+
+    if(moved) {
+      saveState();
+    }
+  }
+
+  element.addEventListener("pointermove", move);
+  element.addEventListener("pointerup", finish);
+  element.addEventListener("pointercancel", finish);
+}
+
+
+/* COLOCAR OBJETOS */
+
+function placeObject(creationId, x, y) {
+  const creation = getCreation(creationId);
+
+  if(!creation) return;
+
+  const width = 150;
+  const height = width/(creation.aspect || 1);
+
+  const obj = {
+    id: crypto.randomUUID
+      ? crypto.randomUUID()
+      : String(Date.now()+Math.random()),
+
+    creationId,
+    x,
+    y,
+    w: width,
+    h: height,
+    rotation: 0
+  };
+
+  objects.push(obj);
+
+  selectedObject = obj.id;
+  selectedCreation = null;
+
+  saveState();
+  renderGalleries();
+  renderGarden();
+
+  $("gardenStatus").textContent =
+    "Objeto colocado. Podés moverlo y modificar sus capas.";
+}
+
+
+/* INTERACCIÓN CON EL TERRENO */
+
+ground.addEventListener("pointerdown", e => {
+  if(gardenMode === "paint") {
+    e.preventDefault();
+
+    pushHistory(ground, groundHistory);
+
+    gardenDrawing = true;
+    gardenLast = canvasPoint(ground, e);
+
+    ground.setPointerCapture(e.pointerId);
+
+    drawBrush(
+      groundCtx,
+      gardenLast.x,
+      gardenLast.y,
+      gardenLast.x,
+      gardenLast.y,
+      gardenSettings(),
+      gardenBrush
+    );
+
+    return;
+  }
+
+  const p = canvasPoint(ground, e);
+
+  if(selectedCreation) {
+    placeObject(selectedCreation, p.x, p.y);
+  } else {
+    selectedObject = null;
+    renderGarden();
+  }
+});
+
+function gardenSettings() {
+  return {
+    color: $("gardenColor").value,
+    size: Number($("gardenSize").value),
+    opacity: Number($("gardenOpacity").value)/100
+  };
+}
+
+ground.addEventListener("pointermove", e => {
+  if(!gardenDrawing) return;
+
+  const p = canvasPoint(ground, e);
+
+  drawBrush(
+    groundCtx,
+    gardenLast.x,
+    gardenLast.y,
+    p.x,
+    p.y,
+    gardenSettings(),
+    gardenBrush
+  );
+
+  gardenLast = p;
+});
+
+function endGardenDraw() {
+  if(gardenDrawing) {
+    gardenDrawing = false;
+    gardenLast = null;
+    saveState();
+  }
+}
+
+ground.addEventListener("pointerup", endGardenDraw);
+ground.addEventListener("pointercancel", endGardenDraw);
+
+
+/* PINCELES DEL TERRENO */
+
+$("gardenBrushes").querySelectorAll("[data-brush]").forEach(btn => {
+  btn.onclick = () => {
+    gardenBrush = btn.dataset.brush;
+    setBrushButtons($("gardenBrushes"), gardenBrush);
+  };
+});
+
+$("gardenSize").oninput = () => {
+  $("gardenSizeValue").textContent = $("gardenSize").value;
+};
+
+$("gardenOpacity").oninput = () => {
+  $("gardenOpacityValue").textContent = $("gardenOpacity").value+"%";
+};
+
+$("groundUndo").onclick = () => {
+  undoCanvas(ground, groundCtx, groundHistory);
+};
+
+$("groundClear").onclick = () => {
+  if(!confirm("¿Limpiar toda la pintura del terreno?")) return;
+
+  pushHistory(ground, groundHistory);
+
+  groundCtx.clearRect(0, 0, ground.width, ground.height);
+
+  saveState();
+};
+
+
+/* CONTROLES DEL OBJETO */
+
+function currentObject() {
+  return objects.find(o => o.id === selectedObject);
+}
+
+function updateObjectControls() {
+  const obj = currentObject();
+  const enabled = !!obj;
+
+  [
+    "objectSize",
+    "objectRotation",
+    "deleteObject",
+    "bringFront",
+    "sendBack",
+    "layerUp",
+    "layerDown"
+  ].forEach(id => {
+    $(id).disabled = !enabled;
+  });
+
+  if(!obj) {
+    $("selectedName").textContent = "Ningún objeto seleccionado.";
+    return;
+  }
+
+  const creation = getCreation(obj.creationId);
+
+  $("selectedName").textContent = creation ? creation.name : "Objeto";
+
+  const base = obj.baseW || obj.w;
+  const percentage = Math.round(obj.w/base*100);
+
+  $("objectSize").value = Math.max(20, Math.min(300, percentage));
+  $("objectRotation").value = obj.rotation || 0;
+
+  $("sizeValue").textContent = percentage+"%";
+  $("rotationValue").textContent = (obj.rotation || 0)+"°";
+}
+
+$("objectSize").oninput = () => {
+  const obj = currentObject();
+
+  if(!obj) return;
+
+  const base = obj.baseW || obj.w;
+
+  if(!obj.baseW) obj.baseW = base;
+
+  const ratio = Number($("objectSize").value)/100;
+
+  obj.w = base*ratio;
+  obj.h = obj.w/(getCreation(obj.creationId)?.aspect || 1);
+
+  $("sizeValue").textContent = $("objectSize").value+"%";
+
+  renderGarden();
+  saveState();
+};
+
+$("objectRotation").oninput = () => {
+  const obj = currentObject();
+
+  if(!obj) return;
+
+  obj.rotation = Number($("objectRotation").value);
+
+  $("rotationValue").textContent = obj.rotation+"°";
+
+  renderGarden();
+  saveState();
+};
+
+$("deleteObject").onclick = () => {
+  if(!selectedObject) return;
+
+  objects = objects.filter(o => o.id !== selectedObject);
+
+  selectedObject = null;
+
+  saveState();
+  renderGarden();
+};
+
+
+/* ORDEN DE CAPAS */
+
+function moveLayer(direction) {
+  const index = objects.findIndex(o => o.id === selectedObject);
+
+  if(index < 0) return;
+
+  const newIndex = Math.max(
+    0,
+    Math.min(objects.length-1, index+direction)
+  );
+
+  if(index === newIndex) return;
+
+  const [obj] = objects.splice(index, 1);
+
+  objects.splice(newIndex, 0, obj);
+
+  saveState();
+  renderGarden();
+}
+
+$("bringFront").onclick = () => {
+  const index = objects.findIndex(o => o.id === selectedObject);
+
+  if(index < 0 || index === objects.length-1) return;
+
+  const [obj] = objects.splice(index, 1);
+
+  objects.push(obj);
+
+  saveState();
+  renderGarden();
+};
+
+$("sendBack").onclick = () => {
+  const index = objects.findIndex(o => o.id === selectedObject);
+
+  if(index <= 0) return;
+
+  const [obj] = objects.splice(index, 1);
+
+  objects.unshift(obj);
+
+  saveState();
+  renderGarden();
+};
+
+$("layerUp").onclick = () => moveLayer(1);
+$("layerDown").onclick = () => moveLayer(-1);
+
+
+/* IMPORTAR IMÁGENES */
+
+$("imageUpload").addEventListener("change", e => {
+  const file = e.target.files[0];
+
+  if(!file) return;
+
+  if(!file.type.startsWith("image/")) {
+    alert("Seleccioná un archivo de imagen.");
+    e.target.value = "";
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    const img = new Image();
+
+    img.onload = () => {
+      const maxSide = 1800;
+
+      let w = img.width;
+      let h = img.height;
+
+      if(Math.max(w, h) > maxSide) {
+        const scale = maxSide/Math.max(w, h);
+
+        w = Math.round(w*scale);
+        h = Math.round(h*scale);
+      }
+
+      const temp = document.createElement("canvas");
+
+      temp.width = w;
+      temp.height = h;
+
+      temp.getContext("2d").drawImage(img, 0, 0, w, h);
+
+      const src = temp.toDataURL("image/png");
+
+      const id = crypto.randomUUID
+        ? crypto.randomUUID()
+        : String(Date.now()+Math.random());
+
+      const creation = {
+        id,
+        name: file.name.replace(/\.[^.]+$/, "") || "Imagen importada",
+        src,
+        aspect: w/h
+      };
+
+      creations.push(creation);
+      selectedCreation = id;
+
+      saveState();
+      renderGalleries();
+
+      gardenMode = "select";
+      updateModeUI();
+
+      placeObject(id, ground.width/2, ground.height/2);
+
+      $("gardenStatus").textContent =
+        "Imagen importada y colocada en el centro del jardín.";
+    };
+
+    img.onerror = () => {
+      alert("No se pudo abrir esa imagen.");
+    };
+
+    img.src = reader.result;
+  };
+
+  reader.readAsDataURL(file);
+
+  e.target.value = "";
+});
+
+
+/* EXPORTAR JARDÍN */
+
+$("exportGarden").onclick = () => {
+  const output = document.createElement("canvas");
+
+  output.width = ground.width;
+  output.height = ground.height;
+
+  const ctx = output.getContext("2d");
+
+  // Fondo natural del jardín.
+  ctx.fillStyle = "#a8c98b";
+  ctx.fillRect(0, 0, output.width, output.height);
+
+  // Pintura del terreno.
+  ctx.drawImage(ground, 0, 0);
+
+  // Objetos del fondo hacia el frente.
+  const validObjects = objects.filter(o => getCreation(o.creationId));
+
+  let completed = 0;
+
+  if(validObjects.length === 0) {
+    download();
+    return;
+  }
+
+  validObjects.forEach(obj => {
+    const creation = getCreation(obj.creationId);
+    const img = new Image();
+
+    img.onload = () => {
+      ctx.save();
+
+      ctx.translate(obj.x, obj.y);
+      ctx.rotate((obj.rotation || 0)*Math.PI/180);
+
+      ctx.drawImage(
+        img,
+        -obj.w/2,
+        -obj.h/2,
+        obj.w,
+        obj.h
+      );
+
+      ctx.restore();
+
+      completed++;
+
+      if(completed === validObjects.length) {
+        download();
+      }
+    };
+
+    img.onerror = () => {
+      completed++;
+
+      if(completed === validObjects.length) {
+        download();
+      }
+    };
+
+    img.src = creation.src;
+  });
+
+  function download() {
+    const link = document.createElement("a");
+
+    link.download = "mi-jardin.png";
+    link.href = output.toDataURL("image/png");
+
+    link.click();
+  }
+};
+
+
+/* INICIALIZACIÓN */
+
+loadState();
+renderGalleries();
+renderGarden();
+updateModeUI();
+
+</script>
+
+</body>
+</html>
