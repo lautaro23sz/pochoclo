@@ -340,10 +340,30 @@ canvas {
   display: none !important;
 }
 
-@media(max-width:760px) {
+@media (max-width: 760px) {
+  main {
+    padding: 0 10px;
+    margin: 15px auto;
+  }
+
   .workspace,
   .garden-layout {
     grid-template-columns: 1fr;
+  }
+
+  .garden-layout {
+    gap: 12px;
+  }
+
+  #garden {
+    width: 100%;
+    aspect-ratio: 3 / 2;
+    min-height: 340px;
+    max-height: 75vh;
+  }
+
+  .garden-object {
+    max-width: none;
   }
 
   .side {
@@ -353,15 +373,44 @@ canvas {
   }
 
   .side h3 {
-    grid-column: 1/-1;
+    grid-column: 1 / -1;
   }
 
   .side .hint {
-    grid-column: 1/-1;
+    grid-column: 1 / -1;
   }
 
   .tabs {
     flex-wrap: wrap;
+  }
+
+  .panel {
+    padding: 12px;
+  }
+
+  .toolbar {
+    gap: 7px;
+  }
+
+  .toolbar button,
+  .upload-label {
+    font-size: 12px;
+    padding: 9px 10px;
+  }
+
+  .layer-buttons button {
+    min-height: 42px;
+  }
+}
+
+@media (max-width: 420px) {
+  #garden {
+    min-height: 360px;
+    aspect-ratio: 1 / 1;
+  }
+
+  .layer-buttons {
+    grid-template-columns: 1fr 1fr;
   }
 }
 </style>
