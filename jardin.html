@@ -462,6 +462,7 @@ canvas {
         <button data-brush="eraser">Borrador</button>
         <button id="workUndo">Deshacer</button>
         <button id="workClear">Limpiar</button>
+        <button class="primary" id="saveCreation">Guardar dibujo</button>
       </div>
 
       <div class="workspace">
@@ -472,10 +473,6 @@ canvas {
 
         <div class="side">
           <h3>Tu creación</h3>
-
-          <button class="primary" id="saveCreation">
-            Guardar dibujo
-          </button>
 
           <p class="hint">
             Dibujá libremente. Cuando termines, guardá tu creación para poder colocarla en el jardín.
@@ -515,6 +512,8 @@ canvas {
         </label>
 
         <input id="imageUpload" type="file" accept="image/*">
+
+        <button class="primary" id="saveGarden">Guardar jardín</button>
 
         <button id="exportGarden">Descargar jardín</button>
       </div>
@@ -682,10 +681,13 @@ function saveState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       creations,
       objects,
-      ground: ground.toDataURL("image/png")
+      ground: ground.toDataURL("image/png"),
+      draft: workshop.toDataURL("image/png")
     }));
+    return true;
   } catch(error) {
     alert("No se pudo guardar. Es posible que el almacenamiento del navegador esté lleno. Probá con imágenes más pequeñas.");
+    return false;
   }
 }
 
@@ -704,6 +706,12 @@ function loadState() {
       if(!obj.h) obj.h = obj.w / (obj.aspect || 1);
       if(!Number.isFinite(obj.rotation)) obj.rotation = 0;
     });
+
+    if(data.draft) {
+      const draft = new Image();
+      draft.onload = () => workCtx.drawImage(draft, 0, 0);
+      draft.src = data.draft;
+    }
 
     if(data.ground) {
       const img = new Image();
@@ -887,7 +895,7 @@ function undoCanvas(canvas, ctx, history) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0);
 
-    if(canvas === ground) saveState();
+    saveState();
   };
 
   img.src = history.pop();
@@ -959,8 +967,11 @@ workshop.addEventListener("pointermove", e => {
 });
 
 function endWorkDraw() {
+  if(!workDrawing) return;
+
   workDrawing = false;
   workLast = null;
+  saveState();
 }
 
 workshop.addEventListener("pointerup", endWorkDraw);
@@ -975,6 +986,7 @@ $("workClear").onclick = () => {
 
   pushHistory(workshop, workHistory);
   workCtx.clearRect(0, 0, workshop.width, workshop.height);
+  saveState();
 };
 
 
@@ -1641,6 +1653,13 @@ $("imageUpload").addEventListener("change", e => {
 
   e.target.value = "";
 });
+
+
+/* GUARDAR JARDÍN */
+
+$("saveGarden").onclick = () => {
+  if(saveState()) $("gardenStatus").textContent = "Jardín guardado.";
+};
 
 
 /* EXPORTAR JARDÍN */

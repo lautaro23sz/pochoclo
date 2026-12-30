@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escenario con personajes y música</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            background-image: url('fondo3.webp');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .disco {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 150px;
+            height: auto;
+            z-index: 2;
+        }
+
+        #zona {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            overflow: hidden;
+            clip-path: polygon(
+                25.7% 54.6%,
+                74.3% 55.4%,
+                99.8% 99.7%,
+                0% 99.7%
+            );
+        }
+
+        .personaje {
+            position: absolute;
+            height: 90px;
+            width: auto;
+            will-change: transform;
+            user-select: none;
+            -webkit-user-drag: none;
+            touch-action: none;
+            cursor: grab;
+            pointer-events: auto;
+        }
+
+        .personaje.arrastrando {
+            cursor: grabbing;
+            z-index: 999;
+            filter: drop-shadow(0 6px 10px rgba(0,0,0,0.5));
+        }
+
+        .controles {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .controles button {
+            padding: 12px 20px;
+            font-size: 16px;
+            font-weight: bold;
+            border: 2px solid rgba(255,255,255,0.6);
+            border-radius: 8px;
+            cursor: pointer;
+            color: #fff;
+            transition: all 0.2s;
+        }
+
+        .controles button:hover {
+            transform: scale(1.05);
+        }
+
+        .controles button:active {
+            transform: scale(0.98);
+        }
+
+        .controles button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .controles button.frenar { background: rgba(220, 50, 50, 0.75); }
+        .controles button.reanudar { background: rgba(50, 180, 80, 0.75); }
+        .controles button.musica { background: rgba(80, 100, 220, 0.75); }
+    </style>
+</head>
+<body>
+
+    <img src="disco.png" alt="Disco" class="disco">
+
+    <div id="zona"></div>
+
+    <div class="controles">
+        <button id="btnMusica" class="musica">🎵 Música</button>
+        <button id="btnFrenar" class="frenar">⏸ Frenar</button>
+        <button id="btnReanudar" class="reanudar" disabled>▶ Reanudar</button>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURACIÓN DE MÚSICA
+        // Edita esta lista con tus archivos .opus
+        // ============================================
+        const MUSICA = [
+            'musica/nenemalo.opus',
+            // agrega aquí más archivos...
+        ];
+
+        const audio = new Audio();
+        audio.volume = 0.5;
+        audio.preload = 'auto';
+
+        let musicaActiva = false;
+        let orden = [];
+        let indiceActual = -1;
+
+        function shuffle(a) {
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [a[i], a[j]] = [a[j], a[i]];
+            }
+            return a;
+        }
+
+        function siguienteTrack() {
+            if (MUSICA.length === 0) return;
+            if (orden.length === 0) {
+                orden = shuffle([...Array(MUSICA.length).keys()]);
+            }
+            indiceActual = orden.pop();
+            audio.src = MUSICA[indiceActual];
+            audio.play().catch(err => {
+                console.warn('No se pudo reproducir:', MUSICA[indiceActual], err);
+                siguienteTrack();
+            });
+        }
+
+        audio.addEventListener('ended', () => {
+            if (musicaActiva) siguienteTrack();
+        });
+
+        audio.addEventListener('error', () => {
+            console.warn('Error cargando audio:', audio.src);
+            if (musicaActiva) siguienteTrack();
+        });
+
+        const btnMusica = document.getElementById('btnMusica');
+        btnMusica.addEventListener('click', () => {
+            if (MUSICA.length === 0) {
+                alert('No hay archivos configurados en el array MUSICA');
+                return;
+            }
+            musicaActiva = !musicaActiva;
+            if (musicaActiva) {
+                btnMusica.textContent = '🔇 Música';
+                if (!audio.getAttribute('src')) {
+                    siguienteTrack();
+                } else {
+                    audio.play().catch(err => console.warn('Error:', err));
+                }
+            } else {
+                btnMusica.textContent = '🎵 Música';
+                audio.pause();
+            }
+        });
+
+        // ============================================
+        // PERSONAJES
+        // ============================================
+        const zona = document.getElementById('zona');
+        const imagenes = [
+            'perro.png',
+            'perro1.png',
+            'perro2.png',
+            'perro3.png',
+            'gato.png',
+            'gato1.png',
+            'gato2(i).png'
+        ];
+
+        const P1 = { x: 0.257, y: 0.546 };
+        const P2 = { x: 0.743, y: 0.554 };
+        const P3 = { x: 0.998, y: 0.997 };
+        const P4 = { x: 0.000, y: 0.997 };
+
+        const ALTO = 90;
+        const VEL_MIN = 90;
+        const VEL_NORMAL = 90;
+        const VEL_MAX = 900;
+        const FRICCION = 0.995;
+        const TIEMPO_FRICCION = 1.5;
+
+        let pausado = false;
+        const personajes = [];
+
+        imagenes.forEach((src) => {
+            const img = document.createElement('img');
+            img.src = src;
+            img.alt = src;
+            img.className = 'personaje';
+            img.draggable = false;
+            zona.appendChild(img);
+
+            const p = {
+                el: img,
+                x: 0, y: 0,
+                vx: (Math.random() < 0.5 ? -1 : 1) * (70 + Math.random() * 70),
+                vy: (Math.random() < 0.5 ? -1 : 1) * (50 + Math.random() * 60),
+                w: ALTO, h: ALTO,
+                listo: false,
+                arrastrando: false,
+                historial: [],
+                tiempoFriccion: 0
+            };
+            personajes.push(p);
+
+            img.addEventListener('load', () => {
+                p.w = img.naturalWidth * (ALTO / img.naturalHeight);
+                p.h = ALTO;
+                const t = 0.2 + Math.random() * 0.6;
+                const y = P1.y + t * (P4.y - P1.y);
+                const xIzq = P1.x + t * (P4.x - P1.x);
+                const xDer = P2.x + t * (P3.x - P2.x);
+                p.x = (xIzq + Math.random() * (xDer - xIzq)) * window.innerWidth;
+                p.y = y * window.innerHeight - p.h;
+                p.listo = true;
+            });
+
+            configurarArrastre(p);
+        });
+
+        function configurarArrastre(p) {
+            let offsetX = 0, offsetY = 0;
+
+            function getCoords(e) {
+                if (e.touches && e.touches.length) {
+                    return { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                }
+                return { x: e.clientX, y: e.clientY };
+            }
+
+            function iniciar(e) {
+                if (!p.listo) return;
+                const c = getCoords(e);
+                offsetX = c.x - p.x;
+                offsetY = c.y - p.y;
+                p.arrastrando = true;
+                p.el.classList.add('arrastrando');
+                p.vx = 0;
+                p.vy = 0;
+                p.historial = [{ t: performance.now(), x: p.x, y: p.y }];
+                e.preventDefault();
+            }
+
+            function mover(e) {
+                if (!p.arrastrando) return;
+                const c = getCoords(e);
+                p.x = c.x - offsetX;
+                p.y = c.y - offsetY;
+
+                const H = window.innerHeight;
+                const yTop = P1.y * H;
+                const yBottom = P4.y * H;
+                p.y = Math.max(yTop, Math.min(yBottom - p.h, p.y));
+                const lim = limitesEnY(p.y + p.h / 2);
+                p.x = Math.max(lim.xIzq, Math.min(lim.xDer - p.w, p.x));
+
+                const now = performance.now();
+                p.historial.push({ t: now, x: p.x, y: p.y });
+                if (p.historial.length > 8) p.historial.shift();
+                e.preventDefault();
+            }
+
+            function soltar(e) {
+                if (!p.arrastrando) return;
+                p.arrastrando = false;
+                p.el.classList.remove('arrastrando');
+
+                if (p.historial.length >= 2) {
+                    const primero = p.historial[0];
+                    const ultimo = p.historial[p.historial.length - 1];
+                    const dt = (ultimo.t - primero.t) / 1000;
+                    if (dt > 0.001) {
+                        p.vx = (ultimo.x - primero.x) / dt;
+                        p.vy = (ultimo.y - primero.y) / dt;
+                        const v = Math.hypot(p.vx, p.vy);
+                        if (v > 1500) {
+                            p.vx *= 1500 / v;
+                            p.vy *= 1500 / v;
+                        }
+                    }
+                }
+                p.tiempoFriccion = TIEMPO_FRICCION;
+                p.historial = [];
+                if (e) e.preventDefault();
+            }
+
+            p.el.addEventListener('mousedown', iniciar);
+            p.el.addEventListener('touchstart', iniciar, { passive: false });
+
+            document.addEventListener('mousemove', mover);
+            document.addEventListener('touchmove', mover, { passive: false });
+
+            document.addEventListener('mouseup', soltar);
+            document.addEventListener('touchend', soltar);
+            document.addEventListener('touchcancel', soltar);
+        }
+
+        function limitesEnY(y) {
+            const H = window.innerHeight;
+            const W = window.innerWidth;
+            const yFrac = y / H;
+            const t = (yFrac - P1.y) / (P4.y - P1.y);
+            const tc = Math.max(0, Math.min(1, t));
+            const xIzq = (P1.x + tc * (P4.x - P1.x)) * W;
+            const xDer = (P2.x + tc * (P3.x - P2.x)) * W;
+            return { xIzq, xDer, tc };
+        }
+
+        function colisionar(a, b) {
+            if (a.arrastrando || b.arrastrando) return;
+
+            const ax1 = a.x, ax2 = a.x + a.w;
+            const ay1 = a.y, ay2 = a.y + a.h;
+            const bx1 = b.x, bx2 = b.x + b.w;
+            const by1 = b.y, by2 = b.y + b.h;
+
+            const overlapX = Math.min(ax2, bx2) - Math.max(ax1, bx1);
+            const overlapY = Math.min(ay2, by2) - Math.max(ay1, by1);
+
+            if (overlapX <= 0 || overlapY <= 0) return;
+
+            if (overlapX < overlapY) {
+                const dir = (ax1 + ax2) / 2 < (bx1 + bx2) / 2 ? -1 : 1;
+                a.x += dir * overlapX / 2;
+                b.x -= dir * overlapX / 2;
+                const tmp = a.vx; a.vx = b.vx; b.vx = tmp;
+            } else {
+                const dir = (ay1 + ay2) / 2 < (by1 + by2) / 2 ? -1 : 1;
+                a.y += dir * overlapY / 2;
+                b.y -= dir * overlapY / 2;
+                const tmp = a.vy; a.vy = b.vy; b.vy = tmp;
+            }
+        }
+
+        function normalizarVelocidad(p, velocidad) {
+            const v = Math.hypot(p.vx, p.vy);
+            if (v > 0.001) {
+                p.vx = (p.vx / v) * velocidad;
+                p.vy = (p.vy / v) * velocidad;
+            } else {
+                const ang = Math.random() * Math.PI * 2;
+                p.vx = Math.cos(ang) * velocidad;
+                p.vy = Math.sin(ang) * velocidad;
+            }
+        }
+
+        const btnFrenar = document.getElementById('btnFrenar');
+        const btnReanudar = document.getElementById('btnReanudar');
+
+        btnFrenar.addEventListener('click', () => {
+            pausado = true;
+            btnFrenar.disabled = true;
+            btnReanudar.disabled = false;
+        });
+
+        btnReanudar.addEventListener('click', () => {
+            pausado = false;
+            personajes.forEach(p => {
+                if (p.listo && !p.arrastrando) {
+                    normalizarVelocidad(p, VEL_NORMAL);
+                    p.tiempoFriccion = 0;
+                }
+            });
+            btnFrenar.disabled = false;
+            btnReanudar.disabled = true;
+        });
+
+        let last = performance.now();
+
+        function animar(now) {
+            const dt = Math.min((now - last) / 1000, 0.05);
+            last = now;
+
+            const H = window.innerHeight;
+            const yTop = P1.y * H;
+            const yBottom = P4.y * H;
+
+            personajes.forEach(p => {
+                if (!p.listo || p.arrastrando) return;
+                if (pausado) return;
+
+                if (p.tiempoFriccion > 0) {
+                    p.vx *= FRICCION;
+                    p.vy *= FRICCION;
+                    p.tiempoFriccion -= dt;
+                }
+
+                const v = Math.hypot(p.vx, p.vy);
+                if (v > VEL_MAX) {
+                    p.vx *= VEL_MAX / v;
+                    p.vy *= VEL_MAX / v;
+                }
+                if (v < VEL_MIN && v > 0) {
+                    const factor = VEL_MIN / v;
+                    p.vx *= factor;
+                    p.vy *= factor;
+                }
+
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+
+                if (p.y < yTop) { p.y = yTop; p.vy = Math.abs(p.vy); }
+                if (p.y + p.h > yBottom) { p.y = yBottom - p.h; p.vy = -Math.abs(p.vy); }
+
+                const lim = limitesEnY(p.y + p.h / 2);
+                if (p.x < lim.xIzq) { p.x = lim.xIzq; p.vx = Math.abs(p.vx); }
+                if (p.x > lim.xDer - p.w) { p.x = lim.xDer - p.w; p.vx = -Math.abs(p.vx); }
+            });
+
+            if (!pausado) {
+                for (let pasada = 0; pasada < 2; pasada++) {
+                    for (let i = 0; i < personajes.length; i++) {
+                        const a = personajes[i];
+                        if (!a.listo) continue;
+                        for (let j = i + 1; j < personajes.length; j++) {
+                            const b = personajes[j];
+                            if (!b.listo) continue;
+                            colisionar(a, b);
+                        }
+                    }
+                }
+            }
+
+            personajes.forEach(p => {
+                if (!p.listo) return;
+                p.el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+            });
+
+            requestAnimationFrame(animar);
+        }
+
+        requestAnimationFrame(animar);
+    </script>
+
+</body>
+</html>
